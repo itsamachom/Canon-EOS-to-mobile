@@ -12,6 +12,7 @@ public final class EosCamera {
     private final Port port;
     public int status=-1,lastFrameType;
     public boolean sampleRequested;public RecSample sample;
+    public String lensName;public long freeCardBytes=-1,freeCardAt=-1;private long nextRefresh,nextStorage;private int refreshCursor;private final Set<Integer> unsupportedReads=new HashSet<Integer>();
     public String frameSummary="ยังไม่มีข้อมูลเฟรม";
     public boolean live,changedMode,changedOutput;
     private Long oldMode,oldOutput;
@@ -23,13 +24,23 @@ public final class EosCamera {
     public void events(byte[] bytes)throws IOException{
         properties.putAll(Ptp.properties(bytes));
         for(int p=0;p<bytes.length;){int n=(int)Ptp.u32(bytes,p);long type=Ptp.u32(bytes,p+4);
+            if(type==0xc189&&n>=13&&Ptp.u32(bytes,p+8)==0xd1d8)lensName=CameraFields.ascii(bytes,p+12,p+n);
             if(type==0xc18b){if(n<12)throw new IOException("EOS camera status สั้นเกินไป");status=(int)Ptp.u32(bytes,p+8);}
             p+=n;
         }
     }
     public void requestLiveProperties()throws IOException{
-        poll();if(operations.contains(0x9127))for(int code:new int[]{0xd105,0xd1b0,0xd1b1,0xd1b8,0xd101,0xd102,0xd103,0xd104}){
+        poll();if(operations.contains(0x9127))for(int code:new int[]{0xd105,0xd1b0,0xd1b1,0xd1b8,0xd101,0xd102,0xd103,0xd104,0xd108,0xd109,0xd111,0xd1d8}){
             if(!properties.containsKey(code)){Ptp.Reply r=port.call(0x9127,code);if(r.code==Ptp.OK)poll();}
+        }
+    }
+    public void refreshReadout(long now,boolean card)throws IOException{
+        if(operations.contains(0x9127)&&now>=nextRefresh){
+            int[] fields={0xd102,0xd101,0xd103,0xd104,0xd108,0xd109,0xd111,0xd1d8};int code=fields[refreshCursor++%fields.length];nextRefresh=now+250;
+            if(!unsupportedReads.contains(code)){Ptp.Reply r=port.call(0x9127,code);if(r.code==Ptp.OK)poll();else if(r.code!=0x2019)unsupportedReads.add(code);}
+        }
+        if(card&&now>=nextStorage&&operations.contains(0x1004)&&operations.contains(0x1005)){
+            nextStorage=now+10000;Ptp.Reply ids=port.call(0x1004);if(ids.code==Ptp.OK){long[] values=CameraFields.storageIds(ids.data);if(values.length>0){long selected=properties.containsKey(0xd11e)?properties.get(0xd11e):values[0];boolean present=false;for(long id:values)if(id==selected)present=true;if(!present)selected=values[0];Ptp.Reply info=port.call(0x1005,(int)selected);if(info.code==Ptp.OK){freeCardBytes=CameraFields.freeBytes(info.data);freeCardAt=now;}}}
         }
     }
     public boolean recording(){Long r=properties.get(0xd1b8);return r!=null&&(r==3||r==4);}
@@ -74,6 +85,7 @@ public final class EosCamera {
             if(listed++<8){if(shape.length()>0)shape.append(", ");shape.append(type).append(":").append(n-8);}
             if(type==1||type==9||type==11){
                 lastFrameType=(int)type;int start=p+8,end=p+(int)n;
+                if(type==9&&end-start==32+720*480*2){byte[] raw=Arrays.copyOfRange(b,start,end);if(PreviewCodec.signedUyvy(raw)){frameSummary="600D signed UYVY 720×480 · "+shape;return raw;}}
                 if(end-start>=4&&(b[start]&255)==255&&(b[start+1]&255)==216){
                     int e=end;while(e>start+2&&!((b[e-2]&255)==255&&(b[e-1]&255)==217))e--;
                     if(e>start+2){frameSummary="JPEG · segments "+shape;return Arrays.copyOfRange(b,start,e);}

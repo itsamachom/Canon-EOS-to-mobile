@@ -1,7 +1,8 @@
-# Verification — 0.5.2-prototype
+# Verification — 0.6.0-prototype
 
-Java host: PTP/parser + 2,000 malformed cases; previous Movie gate, EVF ownership, exposure readout, format-recovery, frame-mailbox and JPEG bounds tests retained. New tests exercise sharp vs broad blurred transition, small flat-field noise, thin sparse mask, no sample stored before opt-in, immutable bounded response capture and diagnostic ZIP entry/length round-trip. Exact counts in BUILD_INFO.
+- Host protocol/parser plus 2,000 malformed cases; movie gating, EVF ownership, no-shutter/exposure-write readout, format recovery, bounded latest mailbox, JPEG bounds and original peaking tests.
+- New signed-UYVY synthetic tests: exact profile, per-pixel Y, chroma signs/order, header/size/packing/output bounds. Replayed both private real REC responses through the monitor/EOS path and compared every converted ARGB pixel against an independent integer reference via CRC. Scene/colour order inspected locally. Exact counts in BUILD_INFO.
+- Readout tests: StorageInfo uint64/free-byte offsets and unknown values, focus/WB unknown semantics, coarse Canon battery enum (not literal %), adjustable density affecting selected detail count.
+- APK compilation/inspection: native PreviewCodec/CameraFields, no WebView/gallery/assets, landscape/versionCode 9 and signer continuity. Archive and checksums verified at packaging.
 
-APK inspection: native components/RecSample, no WebView/gallery assets, landscape/versionCode 8, no broad permissions, matching signer. Build, archives and checksums verified. Old peaking edge-count test updated to assert sparse rather than thick marks.
-
-**Not tested:** Android/emulator runtime, file picker/save lifecycle, actual exported camera sample, optical focus accuracy, real image decoding during REC, ML screen overlay, actual FPS/latency. Observed type-9 payload length is evidence from the user's screenshot, not a decoded/validated binary sample. No claim that 0.5.2 solves non-JPEG REC display. ML screen transport document is a proposal, not shipped firmware.
+Not tested on an Android device/emulator: native Popup/toggles/prefs/grid/dilation, Surface transitions, live USB REC, storage polling, active EOS value refresh and phone FPS/latency. Decoder replay validates these two captures only. Unknown profiles and unavailable ML telemetry are not claimed supported. User captures/images are excluded from publication.

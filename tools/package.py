@@ -8,8 +8,9 @@ ns='{http://schemas.android.com/apk/res/android}';manifest=ET.parse(root/'app/sr
 version_name=manifest.attrib[ns+'versionName'];version=version_name.split('-')[0];version_code=int(manifest.attrib[ns+'versionCode'])
 ptp=re.search(r'PASS: (\d+) PTP assertions \+ (\d+)',(root/'build/ptp-tests.txt').read_text())
 movie=re.search(r'PASS: (\d+) movie-only',(root/'build/movie-tests.txt').read_text())
+codec=re.search(r'PASS: (\d+) preview codec/readout assertions; (\d+) private REC sample replays',(root/'build/codec-tests.txt').read_text())
 proof=json.loads((root/'build/apk-tests.json').read_text())
-assert ptp and movie and proof['passed'] and proof['same_signer_as_0_4_0'] and proof['version']==version,'Missing matching test evidence'
+assert ptp and movie and codec and proof['passed'] and proof['same_signer_as_0_4_0'] and proof['version']==version,'Missing matching test evidence'
 commit=git('rev-parse','HEAD').decode().strip();out=root/'downloads'/version;out.mkdir(parents=True,exist_ok=True)
 apk=root/'build'/f'600D-Companion-{version_name}.apk';apk_sha=hashlib.sha256(apk.read_bytes()).hexdigest()
 assert proof['apk_sha256']==apk_sha,'Inspected APK changed'
@@ -39,13 +40,13 @@ info={
  'min_android_api':26,'target_android_api':35,'build_tools':'35.0.0','java_compiler':'ECJ 3.39.0',
  'physical_android_tested':False,'android_emulator_tested':False,'physical_camera_tested':False,
  'signing_certificate_sha256':cert,'signer_matches_public_0_4_0':same_signer,'signing':'prototype key; private key not included',
- 'verification':{'ptp_assertions':int(ptp.group(1)),'movie_monitor_assertions':int(movie.group(1)),'malformed_parser_cases':int(ptp.group(2)),'apk_inspection':proof,'apk_v2_v3_signature':'verified'},
+ 'verification':{'ptp_assertions':int(ptp.group(1)),'movie_monitor_assertions':int(movie.group(1)),'codec_readout_assertions':int(codec.group(1)),'private_rec_sample_replays':int(codec.group(2)),'malformed_parser_cases':int(ptp.group(2)),'apk_inspection':proof,'apk_v2_v3_signature':'verified'},
  'video_only':True,'required_eos_mode':20,'unknown_mode_policy':'wait; no frame reads','event_poll_interval_ms':200,'mode_detection_timing':'between USB transactions; not a hard 200ms limit',
  'target_live_fps':12,'fps_selector':False,'screen_orientation':'landscape','remote_capture_controls':False,'exposure_controls':False,'gallery':False,'exposure_readout':True,
- 'pipeline':'USB worker -> one pending latest JPEG -> native Bitmap decoder/render worker -> hardware SurfaceView; no WebView, HTTP, JS, disk or Base64 per frame',
+ 'pipeline':'USB worker -> one latest JPEG or verified 600D signed-UYVY payload -> native decoder/render worker -> SurfaceView',
  'analysis':'optional original sparse high-frequency thin detail aid at <=640x480 and luminance histogram; not ML overlay; both OFF by default',
- 'rec_sample':'explicit opt-in only; one response <=2 MiB, saved by Android picker; may include visible scene; no auto upload','actual_ml_screen_transport':False,'unknown_type9_decoder':False,'hardware_fps_verified':False,'end_to_end_latency_measured':False,
- 'live_view':'JPEG in segments 1/9/11; bounded candidate scan and 1 Hz unsupported-format recovery without EVF writes; no unknown non-JPEG decoder; REC monitoring unverified',
+ 'rec_sample':'explicit opt-in only; one response <=2 MiB, saved by Android picker; may include visible scene; no auto upload','actual_ml_screen_transport':False,'verified_type9_profile':'0x10000422 / 720x480 / 32-byte header / signed UYVY / 0x00020003','other_type9_profiles_supported':False,'display_options':'Peaking 3 sizes / 4 densities, 3x3/4x4 grids, per-field HUD visibility with source labels','hardware_fps_verified':False,'end_to_end_latency_measured':False,
+ 'live_view':'JPEG or the exact 600D UYVY REC profile replayed from 2 private captures; live Android/USB transition remains unverified',
  'apk_sha256':apk_sha,'license':'MIT'
 }
 (out/'BUILD_INFO.json').write_text(json.dumps(info,ensure_ascii=False,indent=2)+'\n')

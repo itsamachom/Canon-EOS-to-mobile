@@ -109,8 +109,8 @@ public final class Ptp {
             if(b.length-p<8)throw new IOException("EOS event ขาดหาย");long size=u32(b,p),type=u32(b,p+4);
             if(size<8||size>b.length-p)throw new IOException("EOS event ไม่ถูกต้อง");
             if(type==0xc189&&size>=13){int property=(int)u32(b,p+8);
-                boolean word=(property>=0xd101&&property<=0xd107)||property==0xd109||property==0xd1b1||property==0xd1b8;
-                if(property==0xd104)values.put(property,(long)(b[p+12]&255));
+                boolean word=(property>=0xd101&&property<=0xd107)||property==0xd109||property==0xd111||property==0xd1b1||property==0xd1b8;
+                if(property==0xd104||property==0xd109)values.put(property,(long)(b[p+12]&255));
                 else if(size>=14)values.put(property,word||size<16?(long)u16(b,p+12):u32(b,p+12));
             }p+=(int)size;
         }return values;

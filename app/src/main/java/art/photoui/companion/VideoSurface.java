@@ -13,10 +13,10 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     private final ExecutorService renderer=Executors.newSingleThreadExecutor();
     private final AtomicBoolean queued=new AtomicBoolean();
     private final Listener listener; private volatile boolean ready,closed,accepting;
-    private long epoch; private Bitmap bitmap;private final BitmapFactory.Options options=new BitmapFactory.Options();
+    private long epoch;private int[] videoRgb; private Bitmap bitmap;private final BitmapFactory.Options options=new BitmapFactory.Options();
     private final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG),lines=new Paint();
     private final RectF destination=new RectF();
-    private volatile boolean peaking,histogram;
+    private volatile boolean peaking,histogram;private volatile int peakSize=2,peakDensity=10,grid;private final Paint peakPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
     private int[] pixels,luma;private final int[] bins=new int[128];private final Rect sampleRect=new Rect();
     private Bitmap sample,mask;private Canvas sampleCanvas;private int[] marks;
     private long analysisAt=-1;private boolean analysisValid;private volatile int overlayRevision;private int analyzedRevision=-1;
@@ -26,6 +26,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
         lines.setStrokeWidth(1);lines.setColor(Color.rgb(255,85,55));
     }
     public void overlays(boolean peak,boolean hist){peaking=peak;histogram=hist;overlayRevision++;}
+    public void displayOptions(int size,int density,int gridMode){peakSize=Math.max(1,Math.min(3,size));peakDensity=Math.max(5,Math.min(30,density));grid=Math.max(0,Math.min(2,gridMode));overlayRevision++;}
     public synchronized void offer(byte[] jpeg,long at,long usbMs){
         if(!ready||closed)return;if(!accepting){epoch=slot.begin();accepting=true;}
         slot.offer(jpeg,at,usbMs,epoch);schedule();
@@ -38,12 +39,18 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
             long started=SystemClock.elapsedRealtime();
             try{
                 // JPEG dimensions are checked before Android allocates a bitmap.
-                int[] size=JpegBounds.dimensions(f.jpeg);if(size[0]>4096||size[1]>4096)throw new IllegalArgumentException("เฟรมใหญ่เกินขอบเขตมอนิเตอร์");
-                options.inBitmap=bitmap;
+                int[] size=PreviewCodec.dimensions(f.jpeg);if(size[0]>4096||size[1]>4096)throw new IllegalArgumentException("เฟรมใหญ่เกินขอบเขตมอนิเตอร์");
                 Bitmap decoded;
-                try{decoded=BitmapFactory.decodeByteArray(f.jpeg,0,f.jpeg.length,options);}
-                catch(IllegalArgumentException reuse){options.inBitmap=null;decoded=BitmapFactory.decodeByteArray(f.jpeg,0,f.jpeg.length,options);}
-                if(decoded==null)throw new IllegalArgumentException("อ่าน JPEG ไม่สำเร็จ");
+                if(PreviewCodec.signedUyvy(f.jpeg)){
+                    if(videoRgb==null)videoRgb=new int[720*480];PreviewCodec.decode(f.jpeg,videoRgb);
+                    decoded=bitmap!=null&&bitmap.isMutable()&&bitmap.getWidth()==720&&bitmap.getHeight()==480&&bitmap.getConfig()==Bitmap.Config.ARGB_8888?bitmap:Bitmap.createBitmap(720,480,Bitmap.Config.ARGB_8888);
+                    decoded.setPixels(videoRgb,0,720,0,0,720,480);
+                }else{
+                    options.inBitmap=bitmap;
+                    try{decoded=BitmapFactory.decodeByteArray(f.jpeg,0,f.jpeg.length,options);}
+                    catch(IllegalArgumentException reuse){options.inBitmap=null;decoded=BitmapFactory.decodeByteArray(f.jpeg,0,f.jpeg.length,options);}
+                    if(decoded==null)throw new IllegalArgumentException("อ่าน JPEG ไม่สำเร็จ");
+                }
                 if(bitmap!=null&&decoded!=bitmap)bitmap.recycle();bitmap=decoded;
                 long decodedAt=SystemClock.elapsedRealtime();
                 if(!ready||!slot.current(f.epoch))continue;
@@ -56,7 +63,8 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
                     c.drawColor(Color.BLACK);float scale=Math.min(c.getWidth()/(float)bitmap.getWidth(),c.getHeight()/(float)bitmap.getHeight());
                     float w=bitmap.getWidth()*scale,h=bitmap.getHeight()*scale;destination.set((c.getWidth()-w)/2,(c.getHeight()-h)/2,(c.getWidth()+w)/2,(c.getHeight()+h)/2);
                     c.drawBitmap(bitmap,null,destination,paint);
-                    if(analysisValid&&peaking)c.drawBitmap(mask,null,destination,paint);
+                    if(analysisValid&&peaking)c.drawBitmap(mask,null,destination,peakPaint);
+                    if(grid>0){lines.setColor(0x90ffffff);lines.setStrokeWidth(getResources().getDisplayMetrics().density);int divisions=grid==1?3:4;for(int k=1;k<divisions;k++){float x=destination.left+destination.width()*k/divisions,y=destination.top+destination.height()*k/divisions;c.drawLine(x,destination.top,x,destination.bottom,lines);c.drawLine(destination.left,y,destination.right,y,lines);}}
                     if(analysisValid&&histogram)drawHistogram(c);
                 }finally{if(c!=null)getHolder().unlockCanvasAndPost(c);}
                 long done=SystemClock.elapsedRealtime();
@@ -73,14 +81,14 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
             if(sample!=null)sample.recycle();if(mask!=null)mask.recycle();sample=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);mask=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);sampleCanvas=new Canvas(sample);
         }
         sampleRect.set(0,0,w,h);sampleCanvas.drawBitmap(source,null,sampleRect,paint);sample.getPixels(pixels,0,w,0,0,w,h);
-        MonitorAnalysis.compute(pixels,w,h,peaking,luma,bins,marks);
-        if(peaking)mask.setPixels(marks,0,w,0,0,w,h);
+        MonitorAnalysis.compute(pixels,w,h,peaking,luma,bins,marks,peakDensity);
+        if(peaking){int radius=peakSize-1;if(radius>0){java.util.Arrays.fill(pixels,0,w*h,0);for(int y=radius;y<h-radius;y++)for(int x=radius;x<w-radius;x++){int pos=y*w+x;if(marks[pos]!=0)for(int dy=-radius;dy<=radius;dy++)for(int dx=-radius;dx<=radius;dx++)pixels[pos+dy*w+dx]=0xeaff6040;}mask.setPixels(pixels,0,w,0,0,w,h);}else mask.setPixels(marks,0,w,0,0,w,h);}
         analysisAt=now;analyzedRevision=overlayRevision;analysisValid=true;
     }
     private void drawHistogram(Canvas c){
         float right=c.getWidth()-14,top=48,width=Math.min(160,c.getWidth()/4f),height=62;
         paint.setColor(0xc0081016);c.drawRect(right-width-5,top-14,right+5,top+height+4,paint);
-        paint.setColor(Color.WHITE);paint.setTextSize(11);c.drawText("Histogram · JPEG",right-width,top-3,paint);
+        paint.setColor(Color.WHITE);paint.setTextSize(11);c.drawText("Histogram · Preview",right-width,top-3,paint);
         int max=1;for(int b:bins)max=Math.max(max,b);lines.setColor(0xffd5e9df);lines.setStrokeWidth(Math.max(1,width/128));
         for(int i=0;i<128;i++){float x=right-width+i*width/128;c.drawLine(x,top+height,x,top+height-bins[i]*height/max,lines);}
         paint.setColor(Color.WHITE);

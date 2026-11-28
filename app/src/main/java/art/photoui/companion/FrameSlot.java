@@ -1,6 +1,6 @@
 package art.photoui.companion;
 
-/** One pending JPEG, one in-flight renderer. No display backlog or frame replay. */
+/** One pending image payload, one in-flight renderer. No display backlog or frame replay. */
 public final class FrameSlot {
     public static final class Frame {
         public final byte[] jpeg; public final long receivedAt,usbMs,epoch;

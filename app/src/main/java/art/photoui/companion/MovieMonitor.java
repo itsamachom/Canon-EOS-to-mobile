@@ -6,6 +6,7 @@ public final class MovieMonitor {
     public interface Output {void frame(byte[] jpeg,long receivedAt,long usbMs);void clear(String text);void status(boolean recording);}
     private final EosCamera camera;private final EosCamera.Clock clock;private final Output output;
     private long lastPoll=-1,lastKeep=-1,retryAfter,lastFrame=-1,lastStaleMessage=-1;
+    public volatile boolean cardReadout=true;
     private boolean streaming,formatWaiting,closed,waitingShown;
     public MovieMonitor(EosCamera c,EosCamera.Clock k,Output o){camera=c;clock=k;output=o;}
     public long step()throws IOException{
@@ -19,6 +20,7 @@ public final class MovieMonitor {
             streaming=false;return 200;
         }
         if(waitingShown){waitingShown=false;output.clear("โหมดวิดีโอ · กำลังรอภาพจากกล้อง");}
+        camera.refreshReadout(clock.now(),cardReadout);
         output.status(camera.recording());
         if(now<retryAfter)return 200;
         if(!camera.live){
@@ -32,13 +34,13 @@ public final class MovieMonitor {
         long started=clock.now();byte[] jpeg;
         try{jpeg=camera.frame();}
         catch(EosCamera.Notice e){
-            if(!formatWaiting){output.clear(e.getMessage()+" · รอ JPEG / หยุด REC ที่กล้องเพื่อลองกลับภาพ");formatWaiting=true;}
+            if(!formatWaiting){output.clear(e.getMessage()+" · รอรูปแบบภาพที่รองรับ");formatWaiting=true;}
             // Keep the existing EVF/USB session; do not write output/REC while recovering format changes.
             retryAfter=clock.now()+1000;return 200;
         }
         now=clock.now();
         if(jpeg==null){
-            if(lastFrame>=0&&now-lastFrame>=1500&&(lastStaleMessage<0||now-lastStaleMessage>=1500)){output.clear("ภาพค้าง · กล้องยังไม่ส่ง JPEG ใหม่");lastStaleMessage=now;}
+            if(lastFrame>=0&&now-lastFrame>=1500&&(lastStaleMessage<0||now-lastStaleMessage>=1500)){output.clear("ภาพค้าง · กล้องยังไม่ส่งภาพใหม่");lastStaleMessage=now;}
             return 30;
         }
         if(jpeg.length>2*1024*1024)throw new IOException("เฟรม Live View ใหญ่เกิน 2 MiB");
