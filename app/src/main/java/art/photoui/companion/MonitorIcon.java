@@ -1,0 +1,17 @@
+package art.photoui.companion;
+import android.content.Context;import android.graphics.*;import android.view.View;
+/** Scalable vector-drawn controls, with labels, touch targets and accessibility names. */
+public final class MonitorIcon extends View {
+    public static final int POWER=0,SETTINGS=1,PEAKING=2,HISTOGRAM=3,GRID=4;
+    private final int kind;private final String label;private final Paint p=new Paint(3);
+    public MonitorIcon(Context c,int k,String text,OnClickListener click){super(c);kind=k;label=text;setContentDescription(text);setClickable(true);setFocusable(true);setOnClickListener(click);setOnLongClickListener(new OnLongClickListener(){public boolean onLongClick(View v){android.widget.Toast.makeText(getContext(),label,android.widget.Toast.LENGTH_SHORT).show();return true;}});}
+    @Override public void setActivated(boolean active){super.setActivated(active);invalidate();}
+    @Override protected void onDraw(Canvas c){super.onDraw(c);float density=getResources().getDisplayMetrics().density,cx=getWidth()/2f,cy=getHeight()/2f-6*density,s=Math.min(12*density,Math.min(getWidth()/4f,getHeight()/4f));p.setColor(isActivated()?0xff7ae0c1:0xffa7bac6);p.setAlpha(isEnabled()?255:80);p.setStrokeWidth(1.8f*density);p.setStyle(Paint.Style.STROKE);
+        if(kind==POWER){c.drawArc(cx-s,cy-s,cx+s,cy+s,-45,270,false,p);c.drawLine(cx,cy-s*1.3f,cx,cy,p);}
+        if(kind==SETTINGS){c.drawCircle(cx,cy,s*.7f,p);c.drawCircle(cx,cy,s*.25f,p);for(int i=0;i<8;i++){double a=i*Math.PI/4;c.drawLine(cx+(float)Math.cos(a)*s*.8f,cy+(float)Math.sin(a)*s*.8f,cx+(float)Math.cos(a)*s*1.12f,cy+(float)Math.sin(a)*s*1.12f,p);}}
+        if(kind==PEAKING){for(int i=0;i<4;i++){c.save();c.rotate(i*90,cx,cy);c.drawLine(cx-s,cy-s,cx-s/3,cy-s,p);c.drawLine(cx-s,cy-s,cx-s,cy-s/3,p);c.restore();}c.drawCircle(cx,cy,s*.2f,p);}
+        if(kind==HISTOGRAM){c.drawLine(cx-s,cy+s,cx+s,cy+s,p);for(int i=0;i<5;i++){float x=cx-s+i*s/2;c.drawLine(x,cy+s,x,cy+s-new float[]{.5f,1.1f,1.8f,.8f,1.3f}[i]*s,p);}}
+        if(kind==GRID){c.drawRect(cx-s,cy-s,cx+s,cy+s,p);for(int i=1;i<3;i++){float a=-s+i*2*s/3;c.drawLine(cx+a,cy-s,cx+a,cy+s,p);c.drawLine(cx-s,cy+a,cx+s,cy+a,p);}}
+        p.setStyle(Paint.Style.FILL);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(9*density);c.drawText(label,cx,cy+s+14*density,p);
+    }
+}

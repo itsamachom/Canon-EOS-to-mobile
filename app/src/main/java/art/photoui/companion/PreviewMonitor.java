@@ -1,25 +1,31 @@
 package art.photoui.companion;
 import java.io.*;
 
-/** Movie-only gate; the activity and renderer receive no still-mode frames. */
-public final class MovieMonitor {
+/** All reported camera modes; safe mode transitions with no camera mode/shutter writes. */
+public final class PreviewMonitor {
     public interface Output {void frame(byte[] jpeg,long receivedAt,long usbMs);void clear(String text);void status(boolean recording);}
     private final EosCamera camera;private final EosCamera.Clock clock;private final Output output;
+    private Long previousMode;
     private long lastPoll=-1,lastKeep=-1,retryAfter,lastFrame=-1,lastStaleMessage=-1;
     public volatile boolean cardReadout=true;
     private boolean streaming,formatWaiting,closed,waitingShown;
-    public MovieMonitor(EosCamera c,EosCamera.Clock k,Output o){camera=c;clock=k;output=o;}
+    public PreviewMonitor(EosCamera c,EosCamera.Clock k,Output o){camera=c;clock=k;output=o;}
     public long step()throws IOException{
         if(closed)return 500;
         long now=clock.now();
         if(lastPoll<0||now-lastPoll>=200){camera.poll();lastPoll=clock.now();}
-        if(!camera.movie()){
-            if(!waitingShown){output.clear("รอเฉพาะโหมดวิดีโอ · หมุนกล้องไป Movie");waitingShown=true;}
+        if(!camera.previewMode()){
+            if(!waitingShown){output.clear("รออ่านโหมดกล้อง");waitingShown=true;}
             formatWaiting=false;retryAfter=0;lastFrame=-1;
             if(camera.live||camera.changedOutput||camera.changedMode)camera.stopLive();
-            streaming=false;return 200;
+            previousMode=null;streaming=false;return 200;
         }
-        if(waitingShown){waitingShown=false;output.clear("โหมดวิดีโอ · กำลังรอภาพจากกล้อง");}
+        Long mode=camera.properties.get(0xd105);
+        if(previousMode==null||!previousMode.equals(mode)){
+            output.clear(CameraModes.label(mode)+" · กำลังรับ Live View");
+            if(camera.live||camera.changedOutput||camera.changedMode)camera.stopLive();
+            previousMode=mode;retryAfter=0;formatWaiting=false;streaming=false;lastFrame=-1;waitingShown=false;
+        }
         camera.refreshReadout(clock.now(),cardReadout);
         output.status(camera.recording());
         if(now<retryAfter)return 200;
@@ -29,7 +35,7 @@ public final class MovieMonitor {
             catch(Ptp.Rejected e){if(e.code!=0x2019)throw e;output.clear(e.getMessage());retryAfter=clock.now()+2000;return 200;}
         }
         // A mode event may arrive in startLive's property reads.
-        if(!camera.movie()){output.clear("รอเฉพาะโหมดวิดีโอ · หมุนกล้องไป Movie");waitingShown=true;camera.stopLive();streaming=false;return 200;}
+        if(!camera.previewMode()||!mode.equals(camera.properties.get(0xd105))){output.clear("โหมดกล้องเปลี่ยน · รอ Live View ใหม่");previousMode=null;camera.stopLive();streaming=false;return 200;}
         now=clock.now();if(lastKeep<0||now-lastKeep>=10000){if(camera.operations.contains(0x911d))camera.call(0x911d);lastKeep=now;}
         long started=clock.now();byte[] jpeg;
         try{jpeg=camera.frame();}

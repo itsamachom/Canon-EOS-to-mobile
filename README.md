@@ -1,39 +1,49 @@
-# 600D Video Monitor — Canon EOS to mobile
+# 600D Monitor — Canon EOS to mobile
 
-แอป Android **0.6.0-prototype** สำหรับใช้มือถือเป็นจอมอนิเตอร์วิดีโอของ **Canon EOS 600D / Rebel T3i / Kiss X5** ผ่าน USB OTG
-เหลือจอเดียวแนวนอน **รับภาพเฉพาะ Movie** หากอยู่โหมดอื่นหรือยังอ่านโหมดไม่ได้ จะแสดง “รอเฉพาะโหมดวิดีโอ”
+แอป Android **0.7.0-prototype** สำหรับใช้มือถือเป็นจอมอนิเตอร์ Live View ของ **Canon EOS 600D / Rebel T3i / Kiss X5** ผ่าน USB OTG
+จอเดียวแนวนอน **รับ Live View ในทุกโหมดที่กล้องส่งได้** แสดงชื่อ Video/M/P/Av/Tv/Scene จาก EOS โดยไม่เปลี่ยนโหมดให้
 
 ## ดาวน์โหลด
 
-- **[APK 0.6.0](downloads/0.6.0/600D-Companion-0.6.0-prototype.apk?raw=true)** → Download raw file
-- [คู่มือติดตั้งภาษาไทย](docs/INSTALL_TH.md) / [ซอร์สตรงรุ่น](downloads/0.6.0/600D-Companion-0.6.0-source.zip?raw=true)
-- [SHA256SUMS](downloads/0.6.0/SHA256SUMS) / [BUILD_INFO](downloads/0.6.0/BUILD_INFO.json)
-- [สิ่งที่เปลี่ยน](docs/RELEASE_0.6.0.md) / [หลักฐานทดสอบและข้อจำกัด](docs/TEST_RESULTS.md)
+- **[ZIP ติดตั้ง: APK + คู่มือ + checksum](downloads/0.7.0/600D-Companion-0.7.0-install.zip?raw=true)**
+- **[APK 0.7.0](downloads/0.7.0/600D-Companion-0.7.0-prototype.apk?raw=true)** → Download raw file
+- [คู่มือติดตั้งภาษาไทย](docs/INSTALL_TH.md) / [ซอร์สตรงรุ่น](downloads/0.7.0/600D-Companion-0.7.0-source.zip?raw=true)
+- [SHA256SUMS](downloads/0.7.0/SHA256SUMS) / [BUILD_INFO](downloads/0.7.0/BUILD_INFO.json)
+- [สิ่งที่เปลี่ยน](docs/RELEASE_0.7.0.md) / [หลักฐานทดสอบและข้อจำกัด](docs/TEST_RESULTS.md)
 
 ติดตั้งบนมือถือ Android 8+ ไม่ใช่เฟิร์มแวร์กล้อง ไม่ต้องติดตั้ง ML เพิ่ม
-ชื่อแอปเป็น **600D Video Monitor** ใช้ app ID เดิมและกุญแจ prototype เดียวกับ 0.4.0, versionCode 9 สำหรับติดตั้งทับ
-**ยังไม่ได้ลอง 0.6.0 บน Android/600D จริงหรือ emulator** ผลทดสอบ host/บิลด์ไม่ยืนยัน fps ดีเลย์ ความแม่นยำโฟกัส หรือการส่งภาพระหว่าง REC
+ชื่อแอปเป็น **600D Monitor** ใช้ app ID เดิมและกุญแจ prototype เดียวกับ 0.4.0, versionCode 10 สำหรับติดตั้งทับ
+**ยังไม่ได้ลอง 0.7.0 บน Android/600D จริงหรือ emulator** ผลทดสอบ host/บิลด์ไม่ยืนยัน fps ดีเลย์ ความแม่นยำโฟกัส หรือการส่งภาพระหว่าง REC
 
 ## การทำงานใหม่
 
 1. เปิดแอป ต่อ OTG + USB Mini-B ที่ส่งข้อมูลได้ และอนุญาต USB
-2. หมุนกล้องไป **Movie** แอปเริ่มรับภาพอัตโนมัติ ไม่เปลี่ยนโหมดกล้องให้
-3. กลับโหมดอื่น: ล้างภาพและหยุดขอเฟรมเมื่ออ่านเหตุการณ์เปลี่ยนโหมด กลับ Movie จะเริ่มรับใหม่
+2. แอปเริ่มรับภาพอัตโนมัติในโหมดที่ตั้งบนกล้อง ไม่จำกัดเฉพาะ Movie และไม่เปลี่ยนโหมดกล้องให้
+3. หมุนไปโหมดอื่น: ล้างเฟรมเก่า คืน EVF ที่เป็นเจ้าของ แล้วขอ Live View ในโหมดใหม่ต่อ ชื่อโหมดแสดงตามค่าที่กล้องรายงาน
 4. ถ่าย/เริ่มและหยุด REC ปรับค่าแสง และโฟกัสที่ตัวกล้อง
 5. ปุ่มเชื่อมต่อ/ยกเลิกใช้เริ่มหรือหยุด USB monitor เท่านั้น ไม่ใช่ปุ่มหยุด REC
 
 ตัด gallery, thumbnail, ดาวน์โหลด, สาธิต, หน้าถ่ายภาพ, ปรับค่ากล้อง, เส้นตาราง, ซูม และการนำทางหลายหน้าออกจากแอป
 มี Popup **แสดงผล ⚙** สำหรับข้อมูลบนจอ เส้นตาราง และขนาด/ความหนาแน่น Peaking พร้อม **Peaking / Histogram** เป็นตัวช่วยเลือกเปิดได้ โดย **ปิดทั้งคู่ตั้งแต่เริ่ม** เพื่อให้เส้นทางแสดงภาพทำงานน้อยที่สุด
 
+## หน้าจอใหม่
+
+- ปุ่มไอคอน power/ตั้งค่า/Peaking/Histogram/grid อยู่ rail ด้านขวา แยกจากภาพ
+- rail ซ้ายแสดงชื่อโหมดจริง SD/แบต Histogram และสถิติ USB เมื่อเลือกเปิด
+- สถิตินักพัฒนาปิดตั้งแต่เริ่ม รวมถึงเมื่ออัปเกรดจาก 0.6.0 เปิดเองได้ใน Display
+- แถบข้อมูลบาง 34 dp อยู่ใต้ภาพ ไม่ทับวิดีโอ เลื่อนแนวนอนได้ถ้าข้อความยาว
+- ไม่มีหัว 600D VIDEO ไม่มีเวลามือถือ และไม่มีเวลาคงเหลือแบบประมาณที่ไม่มีข้อมูลรองรับ
+- picture rectangle/rails/footer มีขอบเขตแยกกัน ภาพยังคงสัดส่วน ไม่ครอปเพื่อให้เมนูพอดี
+
 ## ลดงานระหว่างกล้องกับจอ
 
 ```mermaid
 flowchart LR
-  USB[USB / EOS JPEG] --> Gate[ตรวจ Movie]
+  USB[USB / EOS JPEG] --> Gate[อ่านโหมดกล้อง]
   Gate --> Latest[เก็บเฉพาะเฟรมล่าสุด]
   Latest --> Decode[Android JPEG decode]
   Decode --> Surface[Hardware SurfaceView]
-  Gate -->|โหมดอื่น| Wait[ล้างภาพและแสดงหน้ารอ]
+  Gate -->|ยังไม่มีค่าโหมด| Wait[แสดงหน้ารอ]
 ```
 
 - เปลี่ยนจาก WebView/JavaScript/canvas เป็น Android SurfaceView โดยตรง ไม่มี local HTTP, Base64, DOM หรือ browser frame ACK
@@ -66,7 +76,7 @@ REC แสดงจากสถานะที่กล้องรายงา�
 
 ## ภาพระหว่าง REC: ถอดข้อมูลจริงแล้ว
 
-0.6.0 รับ type 9 signed UYVY 720×480 พร้อม header 32 ไบต์ที่ยืนยันจากไฟล์ผู้ใช้ทั้งสองชุด คำนวณ RGB แล้วแสดงผ่าน Native Surface โดยตรง ไม่ต้องแปลงเป็น JPEG
+0.7.0 รับ type 9 signed UYVY 720×480 พร้อม header 32 ไบต์ที่ยืนยันจากไฟล์ผู้ใช้ทั้งสองชุด คำนวณ RGB แล้วแสดงผ่าน Native Surface โดยตรง ไม่ต้องแปลงเป็น JPEG
 ทดสอบ replay ผ่าน parser/decoder และเทียบทุกพิกเซลกับตัวตรวจอิสระแล้ว ดู [รายละเอียด decoder](docs/REAL_REC_DECODER.md)
 ไม่เดารูปแบบจากขนาดอย่างเดียว หาก header/ขนาด/packing ต่างจาก profile ที่ยืนยันจะยังไม่รับรอง ใช้ปุ่มเก็บข้อมูลใน Popup เพื่อตรวจต่อได้
 ภาพและไฟล์ส่วนตัวที่ส่งมาไม่ถูกใส่ GitHub/ซอร์ส ZIP
@@ -76,7 +86,7 @@ REC แสดงจากสถานะที่กล้องรายงา�
 - ขนาด Peaking: เล็ก/กลาง/ใหญ่ (เริ่มกลาง เพื่อให้เห็นชัดกว่ารุ่นก่อน)
 - ความหนาแน่น: 0.5%, 1%, 2%, 3% ของจุดรายละเอียดก่อนขยายความหนา
 - เส้นตาราง: ปิด, 3×3, 4×4 ตามขอบภาพจริง
-- เปิด/ปิดรายรายการ: โหมด, shutter, aperture, ISO, EV, WB, focus, ชื่อเลนส์, แบต, SD ว่าง, นาฬิกามือถือ, สถิติ USB
+- เปิด/ปิดรายรายการ: โหมด, shutter, aperture, ISO, EV, WB, focus, ชื่อเลนส์, แบต, SD ว่าง, สถิติ USB (ปิดตั้งแต่เริ่ม)
 - ค่าที่ไม่ส่งจะแสดงว่าไม่มีข้อมูล ไม่สร้างค่าหรือแช่ตัวเลขเก่าให้ดูเป็นค่าปัจจุบัน ตัวเลือกและ grid/peaking settings บันทึกใน native preferences
 
 ## แหล่งค่าจริงและส่วนที่ยังไม่มี
@@ -88,21 +98,26 @@ REC แสดงจากสถานะที่กล้องรายงา�
 | WB/Focus/ชื่อเลนส์ | EOS property events ถ้ารุ่น/เลนส์ส่ง ไม่ใช่ระยะซูมปัจจุบัน |
 | แบตกล้อง | Canon enum ระดับโดยประมาณ ไม่ตีความเลขรหัสเป็นเปอร์เซ็นต์ตรง ๆ |
 | พื้นที่ SD ว่าง | PTP StorageInfo ทุก ~10 s เมื่อเปิดและกล้องรองรับ แสดงอายุถ้าค้างนาน ไม่เดาจาก bitrate |
-| เวลา | นาฬิกามือถือ ระบุแหล่งข้อมูลบนจอ |
+| เวลา | ไม่แสดงนาฬิกามือถือหรือเวลาวิดีโอคงเหลือที่ไม่มีข้อมูลจริง |
 | รับ/แสดง fps | จำนวน response/Surface submission ไม่ใช่ movie sensor fps |
 
 actual Auto ISO ที่ ML เห็น, actual shutter ที่ Canon ไม่ส่ง, focal length ปัจจุบัน, อุณหภูมิ ML, ชื่อไฟล์ REC, movie fps จริง และกราฟิก ML ทั้งจอ **ยังไม่มีช่องทางอ่านใน APK นี้** จึงไม่ใส่ตัวเลขปลอม
-[ช่องทาง ML telemetry/screen ยังต้องเพิ่มฝั่งกล้อง](docs/ML_SCREEN_TRANSPORT_TH.md) ไม่มีการแก้/แจก firmware ใหม่ใน 0.6.0
+[ช่องทาง ML telemetry/screen ยังต้องเพิ่มฝั่งกล้อง](docs/ML_SCREEN_TRANSPORT_TH.md) ไม่มีการแก้/แจก firmware ใหม่ใน 0.7.0
 
 ## ข้อจำกัดของการตรวจครั้งนี้
 
-ตรวจ decoder ด้วยไฟล์จริงแล้ว **ยังไม่ได้ลอง APK 0.6.0 บน Android/600D จริงหรือ emulator** จึงต้องทดสอบ transition ก่อน/ระหว่าง/หลัง REC, Popup, storage read, EOS refresh และความเร็วบนเครื่องจริง
+ตรวจ decoder ด้วยไฟล์จริงแล้ว **ยังไม่ได้ลอง APK 0.7.0 บน Android/600D จริงหรือ emulator** จึงต้องทดสอบ transition ก่อน/ระหว่าง/หลัง REC, Popup, storage read, EOS refresh และความเร็วบนเครื่องจริง
 USB PTP ไม่ใช่ HDMI/UVC ภาพ preview ไม่ใช่สำเนาเมนู Canon/ML ทั้งจอ แอปไม่ส่ง shutter/REC/mode/exposure/firmware/card-delete writes; ยังตั้งและพยายามคืนเฉพาะ EVF เพื่อ monitor
-ออก Movie/พักแอป/ถอดสายจะล้างเฟรมเก่า การเก็บตัวอย่าง response ยังเป็น opt-in ผ่าน Popup ไม่มีอัปโหลดเอง
+เปลี่ยนโหมด/พักแอป/ถอดสายจะล้างเฟรมเก่า การเก็บตัวอย่าง response ยังเป็น opt-in ผ่าน Popup ไม่มีอัปโหลดเอง
 
 ## กล้องรุ่นอื่น
 
 รุ่นนี้ยังรองรับเฉพาะ 600D; การเพิ่ม M50 หรือ Olympus ไม่ใช่แค่เปลี่ยน USB ID ดู [ผลตรวจและแผนขยายรุ่น](docs/CAMERA_COMPATIBILITY_TH.md)
+
+## ZIP อยู่ที่ไหน
+
+ใน downloads/0.7.0 มี INSTALL ZIP (APK+คู่มือ), SOURCE ZIP, APK ตรงและ SHA256SUMS ลิงก์อยู่ด้านบน
+0.6.0 มี [ZIP ซอร์ส](downloads/0.6.0/600D-Companion-0.6.0-source.zip?raw=true) อยู่แล้ว แต่ยังไม่มี ZIP ติดตั้งแบบรวม APK รุ่นนี้เพิ่มชุดดังกล่าวให้ชัดเจน
 
 ## บิลด์และตรวจสอบ
 
@@ -115,7 +130,7 @@ bash build-android.sh
 python3 tests/inspect-apk.py
 ```
 
-กำหนด TOOLCHAIN เพื่อใช้ SDK ที่มีอยู่ได้ ผลลัพธ์ `build/600D-Companion-0.6.0-prototype.apk`
+กำหนด TOOLCHAIN เพื่อใช้ SDK ที่มีอยู่ได้ ผลลัพธ์ `build/600D-Companion-0.7.0-prototype.apk`
 อย่าลบ build/prototype.keystore หากต้องการใช้กุญแจบิลด์ของคุณต่อ กุญแจเดิมของ APK สาธารณะไม่แจกในซอร์ส บิลด์เองจึงอาจลงทับรุ่นที่แจกไม่ได้
 ผลตรวจ APK เป็นการตรวจไฟล์/manifest/DEX/signature ไม่ใช่ Android UI หรือ lifecycle test การตรวจลายเซ็นเทียบ 0.4.0 จะทำเมื่อมี APK รุ่นเดิมอยู่ใน checkout; ใช้ --require-signer-match เมื่อต้องการบังคับก่อนเผยแพร่
 
@@ -129,4 +144,4 @@ PTP/EOS เขียนใหม่เพื่อ interoperability ไม่ร
 - [ptp-pack.c](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/ptp-pack.c), [config.c](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/config.c): events/Movie mode 0x0014/recording status
 
 ซอร์สใช้ [MIT](LICENSE) มี Codex/LLM ช่วยพัฒนา ไม่ใช่ Canon Camera Connect และไม่ได้รับการรับรองจาก Canon/Magic Lantern/libgphoto2
-[0.5.2 เดิม](downloads/0.5.2/), [0.5.1](downloads/0.5.1/), [0.5.0](downloads/0.5.0/), [0.4.0](downloads/0.4.0/) และรุ่นก่อนยังเก็บไว้พร้อมซอร์สเพื่ออ้างอิง/ย้อนกลับ เอกสาร RELEASE รุ่นเก่าอธิบายความสามารถในรุ่นนั้น
+[0.6.0 เดิม](downloads/0.6.0/), [0.5.2](downloads/0.5.2/), [0.5.1](downloads/0.5.1/), [0.5.0](downloads/0.5.0/), [0.4.0](downloads/0.4.0/) และรุ่นก่อนยังเก็บไว้พร้อมซอร์สเพื่ออ้างอิง/ย้อนกลับ เอกสาร RELEASE รุ่นเก่าอธิบายความสามารถในรุ่นนั้น

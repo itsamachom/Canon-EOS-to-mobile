@@ -44,11 +44,12 @@ public final class EosCamera {
         }
     }
     public boolean recording(){Long r=properties.get(0xd1b8);return r!=null&&(r==3||r==4);}
+    public boolean previewMode(){return CameraModes.reported(properties.get(0xd105));}
     public boolean movie(){return Long.valueOf(20).equals(properties.get(0xd105));}
     public void startLive()throws IOException{
-        if(!movie())throw new Notice("รอเฉพาะโหมดวิดีโอ · หมุนกล้องไป Movie");
+        if(!previewMode())throw new Notice("รออ่านโหมดกล้องก่อนเปิด Live View");
         if(live)return;if(!canLive())throw new Notice("กล้องไม่ประกาศรองรับ USB Live View");requestLiveProperties();
-        if(!movie())throw new Notice("รอเฉพาะโหมดวิดีโอ · หมุนกล้องไป Movie");
+        if(!previewMode())throw new Notice("รออ่านโหมดกล้องก่อนเปิด Live View");
         oldMode=properties.get(0xd1b1);oldOutput=properties.get(0xd1b0);
         if(oldMode==null||oldOutput==null)throw new Notice("ยังอ่านสถานะ Live View ไม่ได้ เปิด Live View บนกล้องแล้วลองใหม่");
         try{
@@ -74,7 +75,7 @@ public final class EosCamera {
         if(error!=null)throw error;
     }
     public byte[] frame()throws IOException{
-        if(!live||!movie())return null;
+        if(!live||!previewMode())return null;
         Ptp.Reply r=port.call(0x9153,0x00200000,0,0);
         if(r.code==0x2019||r.code==0xa102)return null;r.requireOK();
         byte[] b=r.data;boolean unsupported=false;StringBuilder shape=new StringBuilder();int listed=0;

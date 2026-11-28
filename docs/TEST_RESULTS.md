@@ -1,8 +1,8 @@
-# Verification — 0.6.0-prototype
+# Verification — 0.7.0-prototype
 
-- Host protocol/parser plus 2,000 malformed cases; movie gating, EVF ownership, no-shutter/exposure-write readout, format recovery, bounded latest mailbox, JPEG bounds and original peaking tests.
-- New signed-UYVY synthetic tests: exact profile, per-pixel Y, chroma signs/order, header/size/packing/output bounds. Replayed both private real REC responses through the monitor/EOS path and compared every converted ARGB pixel against an independent integer reference via CRC. Scene/colour order inspected locally. Exact counts in BUILD_INFO.
-- Readout tests: StorageInfo uint64/free-byte offsets and unknown values, focus/WB unknown semantics, coarse Canon battery enum (not literal %), adjustable density affecting selected detail count.
-- APK compilation/inspection: native PreviewCodec/CameraFields, no WebView/gallery/assets, landscape/versionCode 9 and signer continuity. Archive and checksums verified at packaging.
+- Protocol/parser plus 2,000 malformed cases; updated all-mode monitor controller tests for missing/invalid modes, every numeric mode 0..22, Video↔M restart/clear, start-time mode race, no dial/shutter/REC/exposure writes, EVF ownership and format recovery.
+- Signed-UYVY/JPEG decoder retained; both private real REC captures replayed with all converted ARGB pixels matching independent reference CRCs. Private image fixtures excluded from publication.
+- Camera mode label and pure layout tests: six landscape size/density combinations, positive picture bounds/aspect, space for side rails and footer, no UI rectangle intersecting the picture. These are geometry tests, NOT Android screenshot/UI tests.
+- APK inspection checks new native layout/icon/controller classes, no WebView/gallery/assets, landscape/versionCode 10 and signer continuity. Installer/source archives and their checksums verified at packaging.
 
-Not tested on an Android device/emulator: native Popup/toggles/prefs/grid/dilation, Surface transitions, live USB REC, storage polling, active EOS value refresh and phone FPS/latency. Decoder replay validates these two captures only. Unknown profiles and unavailable ML telemetry are not claimed supported. User captures/images are excluded from publication.
+Not tested: real Android/emulator redesigned UI, accessibility/font extremes, Surface resize/Canvas lifecycle, physical mode switching, live USB camera performance. User confirmed REC preview in 0.6.0, not the new layout or every camera mode in 0.7.0. No hard real-time/FPS or video-remaining-time claim. Camera unavailable values and ML telemetry remain explicitly unavailable.
