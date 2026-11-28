@@ -33,6 +33,8 @@
 
 ตัวตรวจแถบสีเป็น opt-in ปิดตั้งแต่เริ่ม: ตรวจรูปแบบเต็มจอ white/yellow/cyan/green/magenta/red/blue/black แล้วขึ้นหน้ารออย่างชัดเจน ก่อนกลับเมื่อมีภาพปกติสามเฟรม ไม่เก็บฉากเก่าให้เหมือนยังสด อาจตรงกับภาพทดสอบจริง จึงไม่ถือเป็นตัวตรวจ HDMI status ที่ยืนยันได้ และไม่ซ่อมสัญญาณต้นทาง
 
+**อัปเดตหลังผู้ใช้รายงานถ่าย/REC ไม่ได้ทั้งสองทาง:** ใช้ Force HDMI-VGA = OFF ระหว่างตรวจ หยุดคำแนะนำเดิมให้เปิดไว้ก่อน เพราะซอร์ส ML มี `gui_uilock(UILOCK_EVERYTHING)` ระหว่างสลับขนาด ยังไม่ยืนยันว่าเป็นต้นเหตุ [ขั้นตอนกู้การใช้งาน/แยกอาการ](600D_CAPTURE_RECOVERY_TH.md)
+
 เอกสาร ML [MN-DISPLAY.txt](https://github.com/reticulatedpines/magiclantern_simplified/blob/dev/doc/MN-DISPLAY.txt) หัวข้อ Force HDMI-VGA ระบุว่าใช้ 720×480 เพื่อลด blank screen เมื่อเริ่ม/หยุดบันทึก; โค้ด [movtweaks.c](https://github.com/reticulatedpines/magiclantern_simplified/blob/dev/src/movtweaks.c) ใช้ใน movie mode ไม่ใช่วิธีปลดล็อก photo LV แอปไม่ตั้งค่านี้ให้กล้องผ่าน UVC
 
 ผู้ใช้ยืนยัน 600D ผ่าน HDMI อย่างเดียวกด LV แล้วยังเป็นหน้าตั้งค่า และเมื่อถอด HDMI ทั้ง LV และชัตเตอร์ทำงานปกติ จึงสัมพันธ์กับการต่อ HDMI ชุดนี้ ไม่ใช่เพียงปิด Live View shoot. แต่ยังไม่ทราบสาเหตุระดับกล้อง/ML/Capture และไม่สรุปว่าเป็นข้อจำกัดถาวรของ 600D ทุกรุ่น รุ่น 0.9.1 ยังไม่แก้ photo LV/shutter ระหว่างเสียบ HDMI [ผลเทียบล่าสุด](600D_HDMI_FINDINGS_TH.md)
