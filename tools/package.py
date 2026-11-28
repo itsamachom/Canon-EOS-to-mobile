@@ -41,11 +41,11 @@ info={
  'signing_certificate_sha256':cert,'signer_matches_public_0_4_0':same_signer,'signing':'prototype key; private key not included',
  'verification':{'ptp_assertions':int(ptp.group(1)),'movie_monitor_assertions':int(movie.group(1)),'malformed_parser_cases':int(ptp.group(2)),'apk_inspection':proof,'apk_v2_v3_signature':'verified'},
  'video_only':True,'required_eos_mode':20,'unknown_mode_policy':'wait; no frame reads','event_poll_interval_ms':200,'mode_detection_timing':'between USB transactions; not a hard 200ms limit',
- 'target_live_fps':12,'fps_selector':False,'screen_orientation':'landscape','remote_capture_controls':False,'exposure_controls':False,'gallery':False,
+ 'target_live_fps':12,'fps_selector':False,'screen_orientation':'landscape','remote_capture_controls':False,'exposure_controls':False,'gallery':False,'exposure_readout':True,
  'pipeline':'USB worker -> one pending latest JPEG -> native Bitmap decoder/render worker -> hardware SurfaceView; no WebView, HTTP, JS, disk or Base64 per frame',
  'analysis':'optional original JPEG Sobel peaking / luminance histogram; both OFF by default; buffers lazy/reused',
  'hardware_fps_verified':False,'end_to_end_latency_measured':False,
- 'live_view':'JPEG segments 1/11 and JPEG-in-9 only; unsupported formats stop reads until mode reentry; continuous REC monitoring unverified',
+ 'live_view':'JPEG in segments 1/9/11; bounded candidate scan and 1 Hz unsupported-format recovery without EVF writes; no unknown non-JPEG decoder; REC monitoring unverified',
  'apk_sha256':apk_sha,'license':'MIT'
 }
 (out/'BUILD_INFO.json').write_text(json.dumps(info,ensure_ascii=False,indent=2)+'\n')

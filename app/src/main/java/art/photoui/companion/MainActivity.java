@@ -18,7 +18,7 @@ public final class MainActivity extends Activity {
     private final ScheduledExecutorService usbWorker=Executors.newSingleThreadScheduledExecutor();
     private UsbManager usb;private UsbDevice candidate;private volatile Session session;
     private volatile boolean destroyed,paused,connecting,closing;private boolean registered;
-    private VideoSurface surface;private TextView message,stats,heading;private Button connect,peak,hist;
+    private VideoSurface surface;private TextView message,stats,heading,exposure;private Button connect,peak,hist;
     private boolean peaking,histogram;private volatile String state="ต่อ Canon 600D ด้วย USB OTG · ใช้เฉพาะโหมด Movie";
     private volatile String metrics="12 fps เป้ารับ · ยังไม่มีผลวัดจริง";private volatile long lastPresented;
     private final ArrayDeque<String> diagnostics=new ArrayDeque<String>();
@@ -39,13 +39,15 @@ public final class MainActivity extends Activity {
         message=new TextView(this);message.setTextColor(Color.rgb(218,230,236));message.setTextSize(19);message.setGravity(Gravity.CENTER);message.setPadding(dp(25),dp(50),dp(25),dp(65));
         root.addView(message,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout bar=new LinearLayout(this);bar.setOrientation(LinearLayout.HORIZONTAL);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(10),0,dp(6),0);bar.setBackgroundColor(0xa0081117);
-        heading=new TextView(this);heading.setText("600D VIDEO · 0.5.0");heading.setTextColor(Color.WHITE);heading.setTextSize(12);heading.setGravity(Gravity.CENTER_VERTICAL);bar.addView(heading,new LinearLayout.LayoutParams(0,dp(46),1));
+        heading=new TextView(this);heading.setText("600D VIDEO · 0.5.1");heading.setTextColor(Color.WHITE);heading.setTextSize(12);heading.setGravity(Gravity.CENTER_VERTICAL);bar.addView(heading,new LinearLayout.LayoutParams(0,dp(46),1));
         connect=button("เชื่อมต่อ",new View.OnClickListener(){public void onClick(View v){if(session!=null)disconnect(false);else scan();}});bar.addView(connect);
         FrameLayout.LayoutParams top=new FrameLayout.LayoutParams(-1,dp(46),Gravity.TOP);root.addView(bar,top);
         LinearLayout bottom=new LinearLayout(this);bottom.setGravity(Gravity.CENTER_VERTICAL);bottom.setPadding(dp(10),0,dp(6),0);bottom.setBackgroundColor(0xa0081117);
         stats=new TextView(this);stats.setTextColor(Color.rgb(179,205,207));stats.setTextSize(10);stats.setMaxLines(2);stats.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){copyDiagnostics();return true;}});bottom.addView(stats,new LinearLayout.LayoutParams(0,dp(46),1));
         peak=button("Peaking ปิด",new View.OnClickListener(){public void onClick(View v){peaking=!peaking;surface.overlays(peaking,histogram);peak.setText(peaking?"Peaking เปิด":"Peaking ปิด");}});bottom.addView(peak);
         hist=button("Histogram ปิด",new View.OnClickListener(){public void onClick(View v){histogram=!histogram;surface.overlays(peaking,histogram);hist.setText(histogram?"Histogram เปิด":"Histogram ปิด");}});bottom.addView(hist);
+        exposure=new TextView(this);exposure.setTextColor(Color.WHITE);exposure.setTextSize(13);exposure.setGravity(Gravity.CENTER);exposure.setBackgroundColor(0xa0081117);
+        FrameLayout.LayoutParams hud=new FrameLayout.LayoutParams(-1,dp(30),Gravity.BOTTOM);hud.bottomMargin=dp(46);root.addView(exposure,hud);
         FrameLayout.LayoutParams lower=new FrameLayout.LayoutParams(-1,dp(46),Gravity.BOTTOM);root.addView(bottom,lower);
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener(){public WindowInsets onApplyWindowInsets(View v,WindowInsets i){
             if(Build.VERSION.SDK_INT>=30){android.graphics.Insets b=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(b.left,b.top,b.right,b.bottom);}
@@ -60,9 +62,10 @@ public final class MainActivity extends Activity {
         Session s=session;long now=SystemClock.elapsedRealtime();boolean playing=s!=null&&s.videoEligible&&!paused&&now-lastPresented<1500&&lastPresented>0;
         if(!playing&&s!=null&&s.videoEligible&&lastPresented>0&&now-lastPresented>=1500){s.videoEligible=false;surface.clear();state("ภาพค้าง · รอ JPEG ใหม่จากกล้อง");}
         message.setVisibility(playing?View.GONE:View.VISIBLE);message.setText(state);
-        heading.setText("600D VIDEO · "+(s==null?"0.5.0":s.recording?"● REC":"Movie monitor"));
+        heading.setText("600D VIDEO · "+(s==null?"0.5.1":s.recording?"● REC":"Movie monitor"));
         connect.setText(s==null?"เชื่อมต่อ":"ยกเลิก");connect.setEnabled(!connecting&&!closing&&!paused);
         if(s!=null&&now-s.statsAt>=1000){long elapsed=Math.max(1,now-s.statsAt);metrics=String.format(Locale.US,"รับ %.1f / แสดง %.1f fps · USB %d ms\nDecode %d · Draw %d · หลังรับ→ส่งจอ %d ms",s.received.getAndSet(0)*1000.0/elapsed,s.displayed.getAndSet(0)*1000.0/elapsed,s.lastUsb,s.lastDecode,s.lastDraw,s.lastAge);s.statsAt=now;}
+        exposure.setVisibility(s!=null&&s.movieMode?View.VISIBLE:View.GONE);exposure.setText(s==null?"":s.exposureText);
         stats.setText(metrics);main.postDelayed(this,500);
     }};
     private final BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
@@ -97,11 +100,12 @@ public final class MainActivity extends Activity {
         s.videoEligible=false;if(detached){s.abort();return;}closing=true;
         usbWorker.execute(new Runnable(){public void run(){try{s.close();}catch(Exception e){log("EVF cleanup: "+e.getMessage());}finally{s.abort();closing=false;}}});
     }
-    private void copyDiagnostics(){StringBuilder b=new StringBuilder("600D Video Monitor 0.5.0\nAndroid "+Build.VERSION.RELEASE+" / "+Build.MANUFACTURER+" "+Build.MODEL+"\n");b.append(metrics).append('\n');synchronized(this){for(String line:diagnostics)b.append(line).append('\n');}
+    private void copyDiagnostics(){StringBuilder b=new StringBuilder("600D Video Monitor 0.5.1\nAndroid "+Build.VERSION.RELEASE+" / "+Build.MANUFACTURER+" "+Build.MODEL+"\n");b.append(metrics).append('\n');Session s=session;if(s!=null)b.append(s.exposureText).append('\n').append(s.camera==null?"":s.camera.frameSummary).append('\n');synchronized(this){for(String line:diagnostics)b.append(line).append('\n');}
         ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("600D diagnostics",b.toString()));Toast.makeText(this,"คัดลอกสถานะแล้ว",Toast.LENGTH_SHORT).show();}
     private final class Session implements MovieMonitor.Output {
         final UsbDevice device;final UsbDeviceConnection connection;final UsbInterface iface;final Ptp ptp;
-        EosCamera camera;MovieMonitor monitor;boolean opened,remote,eventMode;volatile boolean cancelled,videoEligible,recording;
+        EosCamera camera;MovieMonitor monitor;boolean opened,remote,eventMode;volatile boolean cancelled,videoEligible,recording,movieMode;
+        volatile String exposureText="Shutter — · f/— · ISO — · EV —";
         final AtomicInteger received=new AtomicInteger(),displayed=new AtomicInteger();volatile long lastUsb,lastDecode,lastDraw,lastAge;long statsAt=SystemClock.elapsedRealtime();int timeout=3000;
         Session(UsbDevice d)throws IOException{
             device=d;UsbInterface chosen=null;UsbEndpoint input=null,output=null;
@@ -124,8 +128,8 @@ public final class MainActivity extends Activity {
             if(!camera.canLive())throw new IOException("กล้องไม่ประกาศรองรับ USB Live View");camera.requestLiveProperties();monitor=new MovieMonitor(camera,clock,this);timeout=1000;log(info.model+" firmware "+info.version);
         }
         public void frame(byte[] jpeg,long at,long ms){if(this!=session||paused||cancelled)return;received.incrementAndGet();videoEligible=true;surface.offer(jpeg,at,ms);}
-        public void clear(String text){if(this!=session)return;videoEligible=false;surface.clear();lastPresented=0;metrics="12 fps เป้ารับ · รอภาพ Movie";state(text);}
-        public void status(boolean rec){recording=rec;}
+        public void clear(String text){if(this!=session)return;movieMode=camera!=null&&camera.movie();if(movieMode)exposureText=ExposureReadout.summary(camera.properties);videoEligible=false;surface.clear();lastPresented=0;metrics="12 fps เป้ารับ · รอภาพ Movie";state(text);}
+        public void status(boolean rec){recording=rec;movieMode=camera.movie();exposureText=ExposureReadout.summary(camera.properties);}
         void close()throws IOException{if(cancelled)return;timeout=1000;try{if(monitor!=null)monitor.close();if(eventMode)call(0x9115,0);if(remote)call(0x9114,0);if(opened)call(0x1003);}finally{abort();}}
         void abort(){cancelled=true;videoEligible=false;connection.close();}
     }

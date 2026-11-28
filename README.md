@@ -1,18 +1,18 @@
 # 600D Video Monitor — Canon EOS to mobile
 
-แอป Android **0.5.0-prototype** สำหรับใช้มือถือเป็นจอมอนิเตอร์วิดีโอของ **Canon EOS 600D / Rebel T3i / Kiss X5** ผ่าน USB OTG
+แอป Android **0.5.1-prototype** สำหรับใช้มือถือเป็นจอมอนิเตอร์วิดีโอของ **Canon EOS 600D / Rebel T3i / Kiss X5** ผ่าน USB OTG
 เหลือจอเดียวแนวนอน **รับภาพเฉพาะ Movie** หากอยู่โหมดอื่นหรือยังอ่านโหมดไม่ได้ จะแสดง “รอเฉพาะโหมดวิดีโอ”
 
 ## ดาวน์โหลด
 
-- **[APK 0.5.0](downloads/0.5.0/600D-Companion-0.5.0-prototype.apk?raw=true)** → Download raw file
-- [คู่มือติดตั้งภาษาไทย](docs/INSTALL_TH.md) / [ซอร์สตรงรุ่น](downloads/0.5.0/600D-Companion-0.5.0-source.zip?raw=true)
-- [SHA256SUMS](downloads/0.5.0/SHA256SUMS) / [BUILD_INFO](downloads/0.5.0/BUILD_INFO.json)
-- [สิ่งที่เปลี่ยน](docs/RELEASE_0.5.0.md) / [หลักฐานทดสอบและข้อจำกัด](docs/TEST_RESULTS.md)
+- **[APK 0.5.1](downloads/0.5.1/600D-Companion-0.5.1-prototype.apk?raw=true)** → Download raw file
+- [คู่มือติดตั้งภาษาไทย](docs/INSTALL_TH.md) / [ซอร์สตรงรุ่น](downloads/0.5.1/600D-Companion-0.5.1-source.zip?raw=true)
+- [SHA256SUMS](downloads/0.5.1/SHA256SUMS) / [BUILD_INFO](downloads/0.5.1/BUILD_INFO.json)
+- [สิ่งที่เปลี่ยน](docs/RELEASE_0.5.1.md) / [หลักฐานทดสอบและข้อจำกัด](docs/TEST_RESULTS.md)
 
 ติดตั้งบนมือถือ Android 8+ ไม่ใช่เฟิร์มแวร์กล้อง ไม่ต้องติดตั้ง ML เพิ่ม
-ชื่อแอปเป็น **600D Video Monitor** ใช้ app ID เดิมและกุญแจ prototype เดียวกับ 0.4.0, versionCode 6 สำหรับติดตั้งทับ
-**ยังไม่ได้ลอง 0.5.0 บน Android/600D จริงหรือ emulator** ผลทดสอบ host/บิลด์ไม่ยืนยัน fps ดีเลย์ ความแม่นยำโฟกัส หรือการส่งภาพระหว่าง REC
+ชื่อแอปเป็น **600D Video Monitor** ใช้ app ID เดิมและกุญแจ prototype เดียวกับ 0.4.0, versionCode 7 สำหรับติดตั้งทับ
+**ยังไม่ได้ลอง 0.5.1 บน Android/600D จริงหรือ emulator** ผลทดสอบ host/บิลด์ไม่ยืนยัน fps ดีเลย์ ความแม่นยำโฟกัส หรือการส่งภาพระหว่าง REC
 
 ## การทำงานใหม่
 
@@ -53,6 +53,8 @@ flowchart LR
 USB ms = เวลาคำขออ่านเฟรม; Decode / Draw และหลังรับ→ส่งจอ ms วัดขั้นตอนในแอป **ไม่ใช่ motion-to-photon latency** และไม่รวมเวลาภายในกล้องก่อนส่ง
 การส่ง Surface สำเร็จไม่ได้ยืนยันว่าพิกเซลปรากฏบนจอในเวลานั้นจริง กดค้างบรรทัดสถิติเพื่อคัดลอกสถานะวินิจฉัย
 REC แสดงจากสถานะที่กล้องรายงาน ไม่ใช่คำสั่งเริ่มบันทึก
+มีแถบ Shutter / รูรับแสง / ISO / EV แบบอ่านอย่างเดียวจาก EOS properties D102/D101/D103/D104 ไม่ใช่ปุ่มปรับค่า
+ถ้ากล้องไม่ส่งค่าหรือไม่รู้จักรหัสจะแสดง —; ISO Auto แสดง Auto ไม่สร้างค่า ISO จริงที่ไม่ได้รับจากกล้อง
 
 ## Peaking / Histogram
 
@@ -66,11 +68,18 @@ REC แสดงจากสถานะที่กล้องรายงา�
 
 USB PTP/EOS ไม่ใช่ HDMI/UVC และไม่ส่งหน้าจอ Canon/ML ทั้งจอ รองรับ JPEG ใน segment 1/11 หรือ JPEG-in-9 เท่านั้น
 บางรูปแบบวิดีโอ/ระหว่าง REC อาจส่ง segment 9 non-JPEG หรือไม่ส่งเฟรม แอปจะแจ้งว่าไม่รองรับ ไม่มีการสร้างภาพปลอมทดแทน
-เมื่อพบ non-JPEG จะหยุดขอภาพ ไม่วน retry รัว ๆ หมุนออกจาก Movie แล้วกลับเข้าใหม่เพื่อลองอีกครั้ง
+เมื่อไม่พบ JPEG จะคง USB/EVF เดิม และลดการตรวจรูปแบบเหลือประมาณหนึ่งครั้ง/วินาที กลับแสดงเองเมื่อกล้องส่ง JPEG
+ข้าม blob non-JPEG/ว่างเพื่อดูว่ามี JPEG ใน segment ถัดไปหรือไม่ ไม่เขียน output/REC ระหว่างรอรูปแบบ
+**ยังไม่มีตัวถอดรหัส payload non-JPEG ของ 600D** ถ้ากล้องส่งเฉพาะรูปแบบนั้นตลอดช่วง REC จะยังไม่มีภาพระหว่าง REC
+สถานะคัดลอกเพิ่มเฉพาะชนิด/ขนาด segment ไม่บันทึก bytes ภาพ เพื่อช่วยตรวจข้อมูลจริง
 เริ่มมอนิเตอร์ **ก่อน REC** เพื่อหลีกเลี่ยงการเปิด EVF ระหว่างบันทึก หากกล้องกำลัง REC และ EVF ยังไม่พร้อม แอปจะให้รอ
 ไม่ส่งคำสั่ง shutter, REC, เปลี่ยนโหมด, ISO/รูรับแสง/ชัตเตอร์/EV, format, ลบภาพ หรือเขียนเฟิร์มแวร์
 ยังต้องเปลี่ยนค่า EVF output เพื่อรับภาพ USB และพยายามคืนเฉพาะค่าที่แอปเปลี่ยน ไม่ปิด EVF mode เมื่อ REC/อยู่ Movie/ไม่ทราบสถานะ recording และยกเลิกการคืนค่าแบบเลื่อนเวลาเมื่อไม่ปลอดภัย
 จอกล้องอาจดับระหว่างส่ง USB ยังไม่รับรองภาพต่อเนื่องในทุกโหมด REC หรือกล้องรุ่นอื่น
+
+## กล้องรุ่นอื่น
+
+รุ่นนี้ยังรองรับเฉพาะ 600D; การเพิ่ม M50 หรือ Olympus ไม่ใช่แค่เปลี่ยน USB ID ดู [ผลตรวจและแผนขยายรุ่น](docs/CAMERA_COMPATIBILITY_TH.md)
 
 ## บิลด์และตรวจสอบ
 
@@ -83,7 +92,7 @@ bash build-android.sh
 python3 tests/inspect-apk.py
 ```
 
-กำหนด TOOLCHAIN เพื่อใช้ SDK ที่มีอยู่ได้ ผลลัพธ์ `build/600D-Companion-0.5.0-prototype.apk`
+กำหนด TOOLCHAIN เพื่อใช้ SDK ที่มีอยู่ได้ ผลลัพธ์ `build/600D-Companion-0.5.1-prototype.apk`
 อย่าลบ build/prototype.keystore หากต้องการใช้กุญแจบิลด์ของคุณต่อ กุญแจเดิมของ APK สาธารณะไม่แจกในซอร์ส บิลด์เองจึงอาจลงทับรุ่นที่แจกไม่ได้
 ผลตรวจ APK เป็นการตรวจไฟล์/manifest/DEX/signature ไม่ใช่ Android UI หรือ lifecycle test การตรวจลายเซ็นเทียบ 0.4.0 จะทำเมื่อมี APK รุ่นเดิมอยู่ใน checkout; ใช้ --require-signer-match เมื่อต้องการบังคับก่อนเผยแพร่
 
@@ -97,4 +106,4 @@ PTP/EOS เขียนใหม่เพื่อ interoperability ไม่ร
 - [ptp-pack.c](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/ptp-pack.c), [config.c](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/config.c): events/Movie mode 0x0014/recording status
 
 ซอร์สใช้ [MIT](LICENSE) มี Codex/LLM ช่วยพัฒนา ไม่ใช่ Canon Camera Connect และไม่ได้รับการรับรองจาก Canon/Magic Lantern/libgphoto2
-[0.4.0 เดิม](downloads/0.4.0/) และรุ่นก่อนยังเก็บไว้พร้อมซอร์สเพื่ออ้างอิง/ย้อนกลับ เอกสาร RELEASE รุ่นเก่าอธิบายความสามารถในรุ่นนั้น
+[0.5.0 เดิม](downloads/0.5.0/), [0.4.0](downloads/0.4.0/) และรุ่นก่อนยังเก็บไว้พร้อมซอร์สเพื่ออ้างอิง/ย้อนกลับ เอกสาร RELEASE รุ่นเก่าอธิบายความสามารถในรุ่นนั้น

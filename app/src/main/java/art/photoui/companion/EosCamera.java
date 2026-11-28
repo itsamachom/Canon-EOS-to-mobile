@@ -11,6 +11,7 @@ public final class EosCamera {
     public final Set<Integer> operations;
     private final Port port;
     public int status=-1,lastFrameType;
+    public String frameSummary="ยังไม่มีข้อมูลเฟรม";
     public boolean live,changedMode,changedOutput;
     private Long oldMode,oldOutput;
     public EosCamera(Port port,Clock clock,Set<Integer> operations){this.port=port;this.operations=operations;}
@@ -26,7 +27,7 @@ public final class EosCamera {
         }
     }
     public void requestLiveProperties()throws IOException{
-        poll();if(operations.contains(0x9127))for(int code:new int[]{0xd105,0xd1b0,0xd1b1,0xd1b8}){
+        poll();if(operations.contains(0x9127))for(int code:new int[]{0xd105,0xd1b0,0xd1b1,0xd1b8,0xd101,0xd102,0xd103,0xd104}){
             if(!properties.containsKey(code)){Ptp.Reply r=port.call(0x9127,code);if(r.code==Ptp.OK)poll();}
         }
     }
@@ -64,19 +65,24 @@ public final class EosCamera {
         if(!live||!movie())return null;
         Ptp.Reply r=port.call(0x9153,0x00200000,0,0);
         if(r.code==0x2019||r.code==0xa102)return null;r.requireOK();
-        byte[] b=r.data;
+        byte[] b=r.data;boolean unsupported=false;StringBuilder shape=new StringBuilder();int listed=0;
         for(int p=0;p<b.length;){
             if(b.length-p<8)throw new IOException("Live View segment header ขาดหาย");
             long n=Ptp.u32(b,p),type=Ptp.u32(b,p+4);
             if(n<8||n>b.length-p)throw new IOException("Live View segment length ไม่ถูกต้อง");
+            if(listed++<8){if(shape.length()>0)shape.append(", ");shape.append(type).append(":").append(n-8);}
             if(type==1||type==9||type==11){
                 lastFrameType=(int)type;int start=p+8,end=p+(int)n;
                 if(end-start>=4&&(b[start]&255)==255&&(b[start+1]&255)==216){
                     int e=end;while(e>start+2&&!((b[e-2]&255)==255&&(b[e-1]&255)==217))e--;
-                    if(e>start+2)return Arrays.copyOfRange(b,start,e);
+                    if(e>start+2){frameSummary="JPEG · segments "+shape;return Arrays.copyOfRange(b,start,e);}
                 }
-                throw new Notice("Live View ชนิด "+type+" ไม่ใช่ JPEG ที่รุ่นนี้แสดงได้ โดยเฉพาะโหมดวิดีโออาจส่งข้อมูลอีกแบบ");
+                // An empty/transitional blob or an unsupported blob need not be the only image in this response.
+                if(end>start)unsupported=true;
             }p+=(int)n;
-        }return null;
+        }
+        frameSummary="segments "+(shape.length()==0?"ไม่มี":shape.toString());
+        if(unsupported)throw new Notice("Live View ไม่มี JPEG ที่รองรับ ("+frameSummary+") · USB ยังเชื่อมต่ออยู่");
+        return null;
     }
 }
