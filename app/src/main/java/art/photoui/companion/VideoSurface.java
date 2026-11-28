@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** One native decode and Surface draw, independent of USB and the Activity UI thread. */
 public final class VideoSurface extends SurfaceView implements SurfaceHolder.Callback {
-    public interface Listener {void presented(long usbMs,long decodeMs,long drawMs,long ageMs);void failed(String text);}
+    public interface Listener {void presented(long usbMs,long decodeMs,long drawMs,long ageMs);void failed(String text);void dimensions(int width,int height);}
     private final FrameSlot slot=new FrameSlot();
     private final ExecutorService renderer=Executors.newSingleThreadExecutor();
     private final AtomicBoolean queued=new AtomicBoolean();
@@ -17,6 +17,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     private final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG),lines=new Paint();
     private final RectF destination=new RectF();
     private volatile int[] histogramSnapshot;
+    private volatile int hdmiAspect,hdmiRevision;private volatile boolean guardBars;private int signalRevision=-1,lastWidth,lastHeight;private boolean signalAnnounced;private final HdmiSignalGuard signalGuard=new HdmiSignalGuard();private int[] signalRows;
     private volatile boolean peaking,histogram;private volatile int peakSize=2,peakDensity=10,grid;private final Paint peakPaint=new Paint();
     private final FocusPeaking detector=new FocusPeaking();private boolean lastRaw;private volatile boolean filterStrongEdges=true;
     private int[] pixels,luma;private final int[] bins=new int[128];private final Rect sampleRect=new Rect();
@@ -27,6 +28,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
         options.inMutable=true;options.inPreferredConfig=Bitmap.Config.RGB_565;
         lines.setStrokeWidth(1);lines.setColor(Color.rgb(255,85,55));
     }
+    public void hdmiOptions(int aspect,boolean guard){hdmiAspect=HdmiAspect.choice(aspect);guardBars=guard;hdmiRevision++;}
     public int[] histogramData(){return histogramSnapshot;}
     public void overlays(boolean peak,boolean hist){peaking=peak;histogram=hist;overlayRevision++;}
     public void filterStrongEdges(boolean value){filterStrongEdges=value;overlayRevision++;}
@@ -38,7 +40,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     public synchronized void offerUvc(byte[] data,int encoding,int w,int h,long at){
         if(!ready||closed)return;if(!accepting){epoch=slot.begin();accepting=true;}slot.offerUvc(data,at,0,epoch,encoding,w,h);schedule();
     }
-    public synchronized void clear(){overlayRevision++;histogramSnapshot=null;accepting=false;slot.clear();if(!closed)renderer.execute(new Runnable(){public void run(){analysisValid=false;if(!accepting)blank();}});}
+    public synchronized void clear(){overlayRevision++;histogramSnapshot=null;accepting=false;slot.clear();if(!closed)renderer.execute(new Runnable(){public void run(){analysisValid=false;lastWidth=lastHeight=0;signalGuard.reset();signalAnnounced=false;if(!accepting)blank();}});}
     private void schedule(){if(!closed&&queued.compareAndSet(false,true))try{renderer.execute(drain);}catch(RejectedExecutionException ignored){queued.set(false);}}
     private final Runnable drain=new Runnable(){public void run(){
         try{FrameSlot.Frame f;while(!closed&&(f=slot.take())!=null){
@@ -47,7 +49,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
             try{
                 // JPEG dimensions are checked before Android allocates a bitmap.
                 byte[] encoded=f.width>0&&f.encoding==0?Mjpeg.complete(f.jpeg):f.jpeg;
-                int[] size=f.encoding==1?new int[]{f.width,f.height}:PreviewCodec.dimensions(encoded);if(f.width>0&&(size[0]!=f.width||size[1]!=f.height))throw new IllegalArgumentException("UVC ขนาด JPEG ไม่ตรงกับโหมดที่ Capture ยอมรับ");if(size[0]>4096||size[1]>4096)throw new IllegalArgumentException("เฟรมใหญ่เกินขอบเขตมอนิเตอร์");
+                int[] size=f.width>0?UvcFrameFormat.dimensions(encoded,f.encoding,f.width,f.height):PreviewCodec.dimensions(encoded);if(size[0]>4096||size[1]>4096)throw new IllegalArgumentException("เฟรมใหญ่เกินขอบเขตมอนิเตอร์");
                 Bitmap decoded;
                 if(f.encoding==1){
                     if(videoRgb==null||videoRgb.length<f.width*f.height)videoRgb=new int[f.width*f.height];Yuy2.decode(f.jpeg,f.width,f.height,videoRgb);
@@ -64,6 +66,11 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
                 }
                 if(bitmap!=null&&decoded!=bitmap)bitmap.recycle();bitmap=decoded;
                 long decodedAt=SystemClock.elapsedRealtime();
+                if(signalRevision!=hdmiRevision){signalRevision=hdmiRevision;signalGuard.reset();signalAnnounced=false;}
+                if(f.width>0&&guardBars){int sw=bitmap.getWidth(),sh=bitmap.getHeight();if(signalRows==null||signalRows.length<sw*3)signalRows=new int[sw*3];for(int row=0;row<3;row++)bitmap.getPixels(signalRows,row*sw,sw,0,sh*(row*3+2)/10,sw,1);
+                    if(!signalGuard.present(HdmiSignalGuard.bars(signalRows,sw))){analysisValid=false;histogramSnapshot=null;if(!signalAnnounced&&slot.current(f.epoch)){blank();listener.failed("พบลายแถบสีในภาพ Capture\nพักการแสดงภาพ · ตรวจสัญญาณ HDMI");signalAnnounced=true;}continue;}signalAnnounced=false;
+                }
+                if(f.width>0&&slot.current(f.epoch)&&(lastWidth!=size[0]||lastHeight!=size[1])){lastWidth=size[0];lastHeight=size[1];listener.dimensions(size[0],size[1]);}
                 if(!ready||!slot.current(f.epoch))continue;
                 if(peaking||histogram)analyze(bitmap,decodedAt,f.jpeg);else analysisValid=false;
                 if(!ready||!slot.current(f.epoch))continue;
@@ -71,8 +78,8 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
                     c=getHolder().lockHardwareCanvas();if(c==null)continue;
                     // Check again after waiting for the display's surface buffer.
                     if(!ready||!slot.current(f.epoch)){c.drawColor(Color.BLACK);continue;}
-                    c.drawColor(Color.BLACK);float scale=Math.min(c.getWidth()/(float)bitmap.getWidth(),c.getHeight()/(float)bitmap.getHeight());
-                    float w=bitmap.getWidth()*scale,h=bitmap.getHeight()*scale;destination.set((c.getWidth()-w)/2,(c.getHeight()-h)/2,(c.getWidth()+w)/2,(c.getHeight()+h)/2);
+                    c.drawColor(Color.BLACK);int displayW=f.width>0?HdmiAspect.width(hdmiAspect,bitmap.getWidth()):bitmap.getWidth(),displayH=f.width>0?HdmiAspect.height(hdmiAspect,bitmap.getHeight()):bitmap.getHeight();float scale=Math.min(c.getWidth()/(float)displayW,c.getHeight()/(float)displayH);
+                    float w=displayW*scale,h=displayH*scale;destination.set((c.getWidth()-w)/2,(c.getHeight()-h)/2,(c.getWidth()+w)/2,(c.getHeight()+h)/2);
                     c.drawBitmap(bitmap,null,destination,paint);
                     if(analysisValid&&peaking)c.drawBitmap(mask,null,destination,peakPaint);
                     if(grid>0){lines.setColor(0x90ffffff);lines.setStrokeWidth(getResources().getDisplayMetrics().density);int divisions=grid==1?3:4;for(int k=1;k<divisions;k++){float x=destination.left+destination.width()*k/divisions,y=destination.top+destination.height()*k/divisions;c.drawLine(x,destination.top,x,destination.bottom,lines);c.drawLine(destination.left,y,destination.right,y,lines);}}
@@ -80,7 +87,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
                 }finally{if(c!=null)getHolder().unlockCanvasAndPost(c);}
                 long done=SystemClock.elapsedRealtime();
                 if(slot.current(f.epoch))listener.presented(f.usbMs,decodedAt-started,done-decodedAt,done-f.receivedAt);
-            }catch(Exception e){if(ready&&slot.current(f.epoch))listener.failed("แสดงภาพไม่สำเร็จ · "+e.getMessage());}
+            }catch(Exception e){if(ready&&slot.current(f.epoch)){if(f.width>0){analysisValid=false;histogramSnapshot=null;blank();}listener.failed("แสดงภาพไม่สำเร็จ · "+e.getMessage());}}
         }}finally{queued.set(false);if(!closed&&slot.hasFrame())schedule();}
     }};
     private void analyze(Bitmap source,long now,byte[] data)throws java.io.IOException{

@@ -1,14 +1,25 @@
 # 600D Monitor — Canon EOS to mobile
 
-**0.9.0-prototype** เพิ่ม HDMI Capture (UVC) สำหรับใช้ Android เป็นจอมอนิเตอร์ พร้อมปรับการคืนกล้องโหมดภาพนิ่ง และแก้จุด REC ค้างจากการอ่านค่าผิดใน 0.8.0
+**0.9.1-prototype** ปรับ HDMI เมื่อสัญญาณ/สัดส่วนเปลี่ยน: รองรับขนาด JPEG จริง มีเมนู 4:3/16:9/3:2 และตรวจลายแถบสีแบบเลือกเปิด คง Canon USB และฟังก์ชันเดิม
 
-- **[ดาวน์โหลด ZIP ติดตั้ง: APK + คู่มือ + checksum](downloads/0.9.0/600D-Companion-0.9.0-install.zip?raw=true)**
-- [APK โดยตรง](downloads/0.9.0/600D-Companion-0.9.0-prototype.apk?raw=true) / [ซอร์ส ZIP](downloads/0.9.0/600D-Companion-0.9.0-source.zip?raw=true)
+- **[ดาวน์โหลด ZIP ติดตั้ง: APK + คู่มือ + checksum](downloads/0.9.1/600D-Companion-0.9.1-install.zip?raw=true)**
+- [APK โดยตรง](downloads/0.9.1/600D-Companion-0.9.1-prototype.apk?raw=true) / [ซอร์ส ZIP](downloads/0.9.1/600D-Companion-0.9.1-source.zip?raw=true)
 - [คู่มือติดตั้ง](docs/INSTALL_TH.md) / [HDMI และความเข้ากันได้](docs/HDMI_CAPTURE_TH.md)
-- [สิ่งที่เปลี่ยน](docs/RELEASE_0.9.0.md) / [ผลตรวจและข้อจำกัด](docs/TEST_RESULTS.md)
-- [SHA256SUMS](downloads/0.9.0/SHA256SUMS) / [BUILD_INFO](downloads/0.9.0/BUILD_INFO.json)
+- [สิ่งที่เปลี่ยน](docs/RELEASE_0.9.1.md) / [ผลตรวจและข้อจำกัด](docs/TEST_RESULTS.md)
+- [SHA256SUMS](downloads/0.9.1/SHA256SUMS) / [BUILD_INFO](downloads/0.9.1/BUILD_INFO.json)
 
-Android 8+ แนวนอน ARM 32/64 บิตหรือ x86_64 ใช้ app ID และกุญแจ prototype เดิม versionCode 12 ติดตั้งบนมือถือ ไม่ใช่ firmware กล้อง ไม่ต้อง root **ยังไม่ได้ลอง 0.9.0 บน Android/กล้อง/Capture จริงหรือ emulator**
+Android 8+ แนวนอน ARM 32/64 บิตหรือ x86_64 ใช้ app ID และกุญแจ prototype เดิม versionCode 13 ติดตั้งบนมือถือ ไม่ใช่ firmware กล้อง ไม่ต้อง root **ยังไม่ได้ลอง 0.9.1 บน Android/กล้อง/Capture จริงหรือ emulator**
+
+## ผลทดสอบผู้ใช้และวิธีลอง 600D
+
+ผู้ใช้รายงาน M50 ผ่าน HDMI บน **0.9.0** ทำงานดี ส่วน 600D มีแถบสีสลับ ภาพยืดช่วง REC และภาพนิ่งไม่ขึ้น LV ข้อมูลนี้เป็นผลผู้ใช้ของรุ่นก่อน ไม่ใช่ผลทดสอบ 0.9.1 โดยผู้พัฒนา
+
+- หาก ML มี **Display → Advanced settings → Force HDMI-VGA** ลองเปิดก่อนเริ่ม REC เอกสาร ML ระบุว่าใช้ HDMI 720×480 เพื่อลดการเปลี่ยนสัญญาณ แลกกับรายละเอียดมอนิเตอร์ ไม่เปลี่ยนความละเอียดไฟล์บันทึก หากเปิดอยู่แล้วยังกระพริบลองปิดเปรียบเทียบ
+- ภาพยืด: **กดค้างไอคอนตาราง → เลือก 4:3** แล้วเทียบวัตถุจริง เลือกกลับตามภาพรับหรือสัดส่วนอื่นหากไม่ตรง ไม่สลับตาม REC อัตโนมัติเพราะไม่มีข้อมูลนั้น
+- แถบสี: เลือกตรวจลายแถบสีของ Capture ในแสดงผลได้ ปิดตั้งแต่เริ่ม เมื่อเปิดจะแสดงหน้ารอแทนลายที่ตรงและรอสามเฟรมปกติก่อนกลับ ไม่แช่ภาพเก่าเป็นภาพสด การพบลายไม่พิสูจน์ว่า HDMI หลุดและไม่ใช่การซ่อมสัญญาณ
+- ขนาด “ภาพรับ” แสดงจาก JPEG ที่ถอดได้จริง แยกจากขนาด/เฟรมเรตที่ตกลงกับ Capture แม้ USB ยัง 1280×720 ก็ไม่ได้พิสูจน์ HDMI source ยังเป็น HD
+- ภาพนิ่งยังไม่ถือว่าแก้แล้ว: ตรวจ Canon Live View shoot. = Enable และเทียบเมื่อถอด HDMI แอปไม่ส่ง LV/ชัตเตอร์ไปกล้องผ่าน UVC จึงปลดล็อกกล้องทางนี้ไม่ได้ หากถอด HDMI แล้วใช้ได้ต้องตรวจพฤติกรรมกล้อง/ML ต่อ
+- M50 เริ่มด้วยสัดส่วนตามภาพรับและตรวจลายแถบสีปิด ไม่จำเป็นต้องใช้ค่าตาม 600D
 
 ## เลือกการเชื่อมต่อ
 
@@ -25,6 +36,7 @@ Android 8+ แนวนอน ARM 32/64 บิตหรือ x86_64 ใช้ a
 
 - UVC MJPEG/YUY2 แบบ bulk/isochronous ผ่าน USB fd ที่ Android ให้สิทธิ์ ไม่ใช่สายแปลง USB→HDMI Output
 - เลือกจากโหมดที่ Capture ประกาศจริง ใกล้ 1280×720 และ 30 fps; ตัวเลือกลดแบนด์วิดท์เลือกใกล้ 640×480 ใช้เมื่อเชื่อมต่อครั้งถัดไป สูงสุด 1920×1080
+- ยอมรับขนาด MJPEG ที่ถอดได้จริงซึ่งอาจเปลี่ยนเมื่อ HDMI เปลี่ยนสัญญาณ โดยยังจำกัด 1920×1080; raw YUY2 ต้องมีขนาดตรงตามโหมดที่ตกลง ไม่เดาการจัดไบต์ใหม่
 - ไม่จำกัด 12 fps แบบ Canon PTP แต่ไม่รับรอง fps จริง/ดีเลย์ ต้องวัดกับฮาร์ดแวร์
 - มีหนึ่งเฟรมรอและหนึ่งเฟรมที่กำลังแสดง ไม่สะสมคิว; MJPEG เติม Huffman table เมื่อขาดเท่านั้น, YUY2 แปลงสีตามรูปแบบ UVC ซึ่งต่างจาก Canon signed UYVY
 - ภาพขาด 3 วินาทีล้างฉากเก่า ลองเริ่ม stream ใหม่ได้อีก 2 ครั้ง แล้วให้ผู้ใช้ตรวจสาย/เชื่อมต่อใหม่ หาก Capture สร้างภาพดำ/No signal เอง แอปแยกจากฉากจริงไม่ได้
@@ -64,7 +76,7 @@ bash build-android.sh
 python3 tests/inspect-apk.py
 ```
 
-กำหนด TOOLCHAIN/NDK_ROOT เพื่อใช้ tools ที่มีอยู่ได้ ผลลัพธ์ `build/600D-Companion-0.9.0-prototype.apk` Native ABIs arm64-v8a/armeabi-v7a/x86_64 มี 16 KiB ELF alignment signing key อยู่ build/prototype.keystore ไม่รวมในซอร์ส บิลด์เองใช้ key อื่นจึงอาจลงทับ APK สาธารณะไม่ได้
+กำหนด TOOLCHAIN/NDK_ROOT เพื่อใช้ tools ที่มีอยู่ได้ ผลลัพธ์ `build/600D-Companion-0.9.1-prototype.apk` Native ABIs arm64-v8a/armeabi-v7a/x86_64 มี 16 KiB ELF alignment signing key อยู่ build/prototype.keystore ไม่รวมในซอร์ส บิลด์เองใช้ key อื่นจึงอาจลงทับ APK สาธารณะไม่ได้
 
 Host tests ไม่ใช่ Android UI/USB/REC/latency tests ดูข้อจำกัดครบใน TEST_RESULTS ภาพ REC ส่วนตัวและ private key ไม่เผยแพร่ ภาพ JPEG ทดสอบ UVC เป็นภาพสีเรียบสังเคราะห์ 16×16
 
@@ -74,4 +86,4 @@ PTP/EOS และ UVC transport เขียนใหม่เพื่อ inter
 
 ซอร์สโครงการใช้ [MIT](LICENSE); C++ runtime มี [ใบอนุญาตแยก](docs/NATIVE_NOTICES.txt) รวมใน APK/ZIP และเปิดอ่านในเมนูแสดงผลได้ ไม่มี Canon/ML firmware, ROM หรือ cloud keys ไม่ใช่ Canon Camera Connect และไม่ได้รับรองจากผู้ผลิต แยกจาก [EOS_ROM_MLV_Modify](https://github.com/itsamachom/EOS_ROM_MLV_Modify)
 
-[0.8.0 เดิม](downloads/0.8.0/) และรุ่นก่อนยังเก็บไว้เพื่ออ้างอิง ไม่แก้ไฟล์ release เก่า
+[0.9.0 เดิม](downloads/0.9.0/), [0.8.0 เดิม](downloads/0.8.0/) และรุ่นก่อนยังเก็บไว้เพื่ออ้างอิง ไม่แก้ไฟล์ release เก่า

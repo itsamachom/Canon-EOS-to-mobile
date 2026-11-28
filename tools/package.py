@@ -48,6 +48,8 @@ info={
  'target_live_fps':12,'fps_selector':False,'screen_orientation':'landscape','remote_capture_controls':False,'exposure_controls':False,'gallery':False,'exposure_readout':True,
  'input_sources':['auto','Canon 600D USB PTP','HDMI Capture UVC MJPEG/YUY2'],
  'hdmi_uvc':{'native_abis':['arm64-v8a','armeabi-v7a','x86_64'],'ndk':'r27c','max_resolution':[1920,1080],'default_preference':'advertised MJPEG near 1280x720 and 30fps; YUY2 fallback','low_bandwidth_preference':'advertised mode near 640x480','bulk':True,'isochronous':True,'iso_packet_capacity_limit':3072,'max_frame_bytes':8388608,'requires_camera_runtime_permission':True,'requires_root':False,'camera_metadata':False,'rec_signal_hardware_tested':False,'stall_restart_attempts':2},
+ 'hdmi_display':{'actual_mjpeg_dimensions':True,'manual_aspects':['native','4:3','16:9','3:2'],'bar_guard_default':False,'bar_guard_recovery_clean_frames':3,'bar_guard_proves_signal_loss':False,'freeze_last_frame':False,'changes_camera_hdmi_mode':False},
+ 'user_hardware_reports':{'M50':'0.9.0 HDMI works well per user','600D':'0.9.0 HDMI bars/flicker, REC scaling, photo LV/shutter unavailable; not confirmed fixed in 0.9.1'},
  'rec_indicator':'No verified PTP REC source. D1B8 destination no longer shown as active REC; HDMI only embedded camera graphics.',
  'pipeline':'PTP USB or UVC USBFS/assembler -> latest-only frame -> MJPEG/Canon UYVY/UVC YUY2 decoder -> native SurfaceView',
  'analysis':'independent ML-principles Laplacian/edge suppression/adaptive threshold at <=720x480; native camera Y during verified UYVY REC; luminance histogram; not ML overlay; both OFF by default',
