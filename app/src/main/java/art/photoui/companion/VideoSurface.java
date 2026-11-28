@@ -35,6 +35,9 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
         if(!ready||closed)return;if(!accepting){epoch=slot.begin();accepting=true;}
         slot.offer(jpeg,at,usbMs,epoch);schedule();
     }
+    public synchronized void offerUvc(byte[] data,int encoding,int w,int h,long at){
+        if(!ready||closed)return;if(!accepting){epoch=slot.begin();accepting=true;}slot.offerUvc(data,at,0,epoch,encoding,w,h);schedule();
+    }
     public synchronized void clear(){overlayRevision++;histogramSnapshot=null;accepting=false;slot.clear();if(!closed)renderer.execute(new Runnable(){public void run(){analysisValid=false;if(!accepting)blank();}});}
     private void schedule(){if(!closed&&queued.compareAndSet(false,true))try{renderer.execute(drain);}catch(RejectedExecutionException ignored){queued.set(false);}}
     private final Runnable drain=new Runnable(){public void run(){
@@ -43,16 +46,20 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
             long started=SystemClock.elapsedRealtime();
             try{
                 // JPEG dimensions are checked before Android allocates a bitmap.
-                int[] size=PreviewCodec.dimensions(f.jpeg);if(size[0]>4096||size[1]>4096)throw new IllegalArgumentException("เฟรมใหญ่เกินขอบเขตมอนิเตอร์");
+                byte[] encoded=f.width>0&&f.encoding==0?Mjpeg.complete(f.jpeg):f.jpeg;
+                int[] size=f.encoding==1?new int[]{f.width,f.height}:PreviewCodec.dimensions(encoded);if(f.width>0&&(size[0]!=f.width||size[1]!=f.height))throw new IllegalArgumentException("UVC ขนาด JPEG ไม่ตรงกับโหมดที่ Capture ยอมรับ");if(size[0]>4096||size[1]>4096)throw new IllegalArgumentException("เฟรมใหญ่เกินขอบเขตมอนิเตอร์");
                 Bitmap decoded;
-                if(PreviewCodec.signedUyvy(f.jpeg)){
-                    if(videoRgb==null)videoRgb=new int[720*480];PreviewCodec.decode(f.jpeg,videoRgb);
+                if(f.encoding==1){
+                    if(videoRgb==null||videoRgb.length<f.width*f.height)videoRgb=new int[f.width*f.height];Yuy2.decode(f.jpeg,f.width,f.height,videoRgb);
+                    decoded=bitmap!=null&&bitmap.isMutable()&&bitmap.getWidth()==f.width&&bitmap.getHeight()==f.height&&bitmap.getConfig()==Bitmap.Config.ARGB_8888?bitmap:Bitmap.createBitmap(f.width,f.height,Bitmap.Config.ARGB_8888);decoded.setPixels(videoRgb,0,f.width,0,0,f.width,f.height);
+                }else if(PreviewCodec.signedUyvy(f.jpeg)){
+                    if(videoRgb==null||videoRgb.length<720*480)videoRgb=new int[720*480];PreviewCodec.decode(f.jpeg,videoRgb);
                     decoded=bitmap!=null&&bitmap.isMutable()&&bitmap.getWidth()==720&&bitmap.getHeight()==480&&bitmap.getConfig()==Bitmap.Config.ARGB_8888?bitmap:Bitmap.createBitmap(720,480,Bitmap.Config.ARGB_8888);
                     decoded.setPixels(videoRgb,0,720,0,0,720,480);
                 }else{
                     options.inBitmap=bitmap;
-                    try{decoded=BitmapFactory.decodeByteArray(f.jpeg,0,f.jpeg.length,options);}
-                    catch(IllegalArgumentException reuse){options.inBitmap=null;decoded=BitmapFactory.decodeByteArray(f.jpeg,0,f.jpeg.length,options);}
+                    try{decoded=BitmapFactory.decodeByteArray(encoded,0,encoded.length,options);}
+                    catch(IllegalArgumentException reuse){options.inBitmap=null;decoded=BitmapFactory.decodeByteArray(encoded,0,encoded.length,options);}
                     if(decoded==null)throw new IllegalArgumentException("อ่าน JPEG ไม่สำเร็จ");
                 }
                 if(bitmap!=null&&decoded!=bitmap)bitmap.recycle();bitmap=decoded;
