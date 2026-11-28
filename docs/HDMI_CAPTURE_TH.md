@@ -35,7 +35,7 @@
 
 เอกสาร ML [MN-DISPLAY.txt](https://github.com/reticulatedpines/magiclantern_simplified/blob/dev/doc/MN-DISPLAY.txt) หัวข้อ Force HDMI-VGA ระบุว่าใช้ 720×480 เพื่อลด blank screen เมื่อเริ่ม/หยุดบันทึก; โค้ด [movtweaks.c](https://github.com/reticulatedpines/magiclantern_simplified/blob/dev/src/movtweaks.c) ใช้ใน movie mode ไม่ใช่วิธีปลดล็อก photo LV แอปไม่ตั้งค่านี้ให้กล้องผ่าน UVC
 
-ผู้ใช้ยืนยัน 600D ผ่าน HDMI อย่างเดียวกด LV แล้วยังเป็นหน้าตั้งค่า ยังไม่ทราบสาเหตุที่กล้องไม่ยอมถ่ายนิ่ง ต้องเทียบเมื่อถอด HDMI และตรวจ Live View shoot. ใน Canon ห้ามสรุปว่าเป็นข้อจำกัดถาวรของ 600D ทุกรุ่นหรือเป็น app lock โดยไม่มีผลทดสอบเพิ่ม
+ผู้ใช้ยืนยัน 600D ผ่าน HDMI อย่างเดียวกด LV แล้วยังเป็นหน้าตั้งค่า และเมื่อถอด HDMI ทั้ง LV และชัตเตอร์ทำงานปกติ จึงสัมพันธ์กับการต่อ HDMI ชุดนี้ ไม่ใช่เพียงปิด Live View shoot. แต่ยังไม่ทราบสาเหตุระดับกล้อง/ML/Capture และไม่สรุปว่าเป็นข้อจำกัดถาวรของ 600D ทุกรุ่น รุ่น 0.9.1 ยังไม่แก้ photo LV/shutter ระหว่างเสียบ HDMI [ผลเทียบล่าสุด](600D_HDMI_FINDINGS_TH.md)
 
 ## สถานะการตรวจ
 
