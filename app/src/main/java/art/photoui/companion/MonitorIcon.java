@@ -3,8 +3,9 @@ import android.content.Context;import android.graphics.*;import android.view.Vie
 /** Scalable vector-drawn controls, with labels, touch targets and accessibility names. */
 public final class MonitorIcon extends View {
     public static final int POWER=0,SETTINGS=1,PEAKING=2,HISTOGRAM=3,GRID=4;
-    private final int kind;private final String label;private final Paint p=new Paint(3);
+    private final int kind;private String label;private final Paint p=new Paint(3);
     public MonitorIcon(Context c,int k,String text,OnClickListener click){super(c);kind=k;label=text;setContentDescription(text);setClickable(true);setFocusable(true);setOnClickListener(click);setOnLongClickListener(new OnLongClickListener(){public boolean onLongClick(View v){android.widget.Toast.makeText(getContext(),label,android.widget.Toast.LENGTH_SHORT).show();return true;}});}
+    public void label(String text){if(!text.equals(label)){label=text;setContentDescription(text);invalidate();}}
     @Override public void setActivated(boolean active){super.setActivated(active);invalidate();}
     @Override protected void onDraw(Canvas c){super.onDraw(c);float density=getResources().getDisplayMetrics().density,cx=getWidth()/2f,cy=getHeight()/2f-6*density,s=Math.min(12*density,Math.min(getWidth()/4f,getHeight()/4f));p.setColor(isActivated()?0xff7ae0c1:0xffa7bac6);p.setAlpha(isEnabled()?255:80);p.setStrokeWidth(1.8f*density);p.setStyle(Paint.Style.STROKE);
         if(kind==POWER){c.drawArc(cx-s,cy-s,cx+s,cy+s,-45,270,false,p);c.drawLine(cx,cy-s*1.3f,cx,cy,p);}

@@ -1,8 +1,9 @@
-# Verification — 0.7.0-prototype
+# Verification — 0.8.0-prototype
 
-- Protocol/parser plus 2,000 malformed cases; updated all-mode monitor controller tests for missing/invalid modes, every numeric mode 0..22, Video↔M restart/clear, start-time mode race, no dial/shutter/REC/exposure writes, EVF ownership and format recovery.
-- Signed-UYVY/JPEG decoder retained; both private real REC captures replayed with all converted ARGB pixels matching independent reference CRCs. Private image fixtures excluded from publication.
-- Camera mode label and pure layout tests: six landscape size/density combinations, positive picture bounds/aspect, space for side rails and footer, no UI rectangle intersecting the picture. These are geometry tests, NOT Android screenshot/UI tests.
-- APK inspection checks new native layout/icon/controller classes, no WebView/gallery/assets, landscape/versionCode 10 and signer continuity. Installer/source archives and their checksums verified at packaging.
+- 29 PTP assertions plus 2,000 malformed parser cases.
+- Controller/analysis assertions cover all-mode preview and transitions, current mode race, EVF ownership, new still-object auto-yield and old-object baseline, movie-object exclusion, explicit/lifecycle resume policy, no dial/shutter/REC/exposure writes, safe return with unknown/Video/REC state, sparse fine texture, flat/noise/blur rejection and bounded adaptive-threshold movement. Exact count in BUILD_INFO.json.
+- 24 codec/readout assertions include two private REC replays with all converted pixels matching independent CRCs, native-Y extraction/histogram and unchanged RGB source input. Private scenes excluded from publication.
+- 30 mode/layout assertions: six landscape size/density combinations with asymmetric side rails and no footer; picture preserves 3:2 bounds with no rail overlap. Geometry tests, not Android screenshots.
+- Signed APK inspected for native classes, no browser/gallery/assets, landscape, versionCode 11 and signer continuity. Installer/source ZIP CRC and SHA256 checked when packaged.
 
-Not tested: real Android/emulator redesigned UI, accessibility/font extremes, Surface resize/Canvas lifecycle, physical mode switching, live USB camera performance. User confirmed REC preview in 0.6.0, not the new layout or every camera mode in 0.7.0. No hard real-time/FPS or video-remaining-time claim. Camera unavailable values and ML telemetry remain explicitly unavailable.
+Not tested: Android/emulator rendering, fonts/accessibility, physical body mirror/menu/Play release and automatic still-review timing, USB reconnection/Surface lifecycle, optical focus accuracy and actual device speed. User confirmed REC preview in earlier versions; this does not validate new 0.8.0 behavior. If the camera still blocks its menus after Return camera, unplug USB; no mirrored Canon/ML playback screen is implemented.

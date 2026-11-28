@@ -5,6 +5,8 @@ import java.io.*;
 public final class PreviewMonitor {
     public interface Output {void frame(byte[] jpeg,long receivedAt,long usbMs);void clear(String text);void status(boolean recording);}
     private final EosCamera camera;private final EosCamera.Clock clock;private final Output output;
+    public static final class ReturnCamera extends IOException{private static final long serialVersionUID=1L;public ReturnCamera(){super("ถ่ายภาพแล้ว · คืนการควบคุมให้กล้องเพื่อปรับค่า/กดดูภาพ แตะมอนิเตอร์เมื่อต้องการรับภาพอีกครั้ง");}}
+    private long objectBaseline;
     private Long previousMode;
     private long lastPoll=-1,lastKeep=-1,retryAfter,lastFrame=-1,lastStaleMessage=-1;
     public volatile boolean cardReadout=true;
@@ -24,9 +26,11 @@ public final class PreviewMonitor {
         if(previousMode==null||!previousMode.equals(mode)){
             output.clear(CameraModes.label(mode)+" · กำลังรับ Live View");
             if(camera.live||camera.changedOutput||camera.changedMode)camera.stopLive();
-            previousMode=mode;retryAfter=0;formatWaiting=false;streaming=false;lastFrame=-1;waitingShown=false;
+            objectBaseline=camera.stillObjects;previousMode=mode;retryAfter=0;formatWaiting=false;streaming=false;lastFrame=-1;waitingShown=false;
         }
+        if(CameraModes.still(camera.properties.get(0xd105))&&!camera.recording()&&camera.stillObjects>objectBaseline)throw new ReturnCamera();
         camera.refreshReadout(clock.now(),cardReadout);
+        if(CameraModes.still(camera.properties.get(0xd105))&&!camera.recording()&&camera.stillObjects>objectBaseline)throw new ReturnCamera();
         output.status(camera.recording());
         if(now<retryAfter)return 200;
         if(!camera.live){

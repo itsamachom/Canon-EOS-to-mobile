@@ -1,0 +1,9 @@
+# 0.8.0-prototype — fine Peaking and photo workflow
+
+- Independently implement ML-informed Laplacian detail scoring, optional strong-edge suppression, adaptive threshold and sparse 1×1/2×2/3×3 dots. Verified REC profile uses original 720×480 camera Y, not RGB round-trip; JPEG analysis is capped at 720×480. No GPL implementation or actual ML overlay embedded. New-install defaults: 2×2, 0.5%, edge filter enabled; existing density preference retained.
+- Move all exposure info into labelled groups on the scrollable left rail: Shutter / f, ISO, EV / WB, Focus, Lens. Remove footer; single-line smaller long mode labels. Right controls remain outside the scene; no phone time or invented recording-time estimate.
+- Add explicit Return camera / Monitor action. Restore EVF output, relinquish event/remote/session and USB interface; disable EVF mode only for known still mode plus confirmed idle record state. Never stop Video REC. Attempt all cleanup stages even if an earlier one fails.
+- Initial automatic connection does not start photo EVF. In still mode, a newly received JPEG/RAW object-added event yields to the camera for adjustment/review; existing queued objects and movie objects do not. Manual resume required after return; lifecycle resume does not automatically reacquire photo preview. Camera body firmware may still require USB unplug for its menus/Play; physical behavior remains to be verified.
+- VersionCode 11; same signing identity. Install ZIP, direct APK, matching source ZIP, checksums and build/test information included. No firmware/Picture Style changes or private sample publication.
+
+Validation: host protocol/controller/detail/geometry tests; two private real REC response replays and independent pixel CRC checks; signed APK inspection and archive/checksum verification. No physical Android/camera/emulator test, optical-focus accuracy or measured latency/FPS claim. Read-only Canon exposure gaps remain explicit.

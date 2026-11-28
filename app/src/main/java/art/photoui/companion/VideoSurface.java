@@ -17,7 +17,8 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     private final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG),lines=new Paint();
     private final RectF destination=new RectF();
     private volatile int[] histogramSnapshot;
-    private volatile boolean peaking,histogram;private volatile int peakSize=2,peakDensity=10,grid;private final Paint peakPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
+    private volatile boolean peaking,histogram;private volatile int peakSize=2,peakDensity=10,grid;private final Paint peakPaint=new Paint();
+    private final FocusPeaking detector=new FocusPeaking();private boolean lastRaw;private volatile boolean filterStrongEdges=true;
     private int[] pixels,luma;private final int[] bins=new int[128];private final Rect sampleRect=new Rect();
     private Bitmap sample,mask;private Canvas sampleCanvas;private int[] marks;
     private long analysisAt=-1;private boolean analysisValid;private volatile int overlayRevision;private int analyzedRevision=-1;
@@ -28,6 +29,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     }
     public int[] histogramData(){return histogramSnapshot;}
     public void overlays(boolean peak,boolean hist){peaking=peak;histogram=hist;overlayRevision++;}
+    public void filterStrongEdges(boolean value){filterStrongEdges=value;overlayRevision++;}
     public void displayOptions(int size,int density,int gridMode){peakSize=Math.max(1,Math.min(3,size));peakDensity=Math.max(5,Math.min(30,density));grid=Math.max(0,Math.min(2,gridMode));overlayRevision++;}
     public synchronized void offer(byte[] jpeg,long at,long usbMs){
         if(!ready||closed)return;if(!accepting){epoch=slot.begin();accepting=true;}
@@ -56,7 +58,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
                 if(bitmap!=null&&decoded!=bitmap)bitmap.recycle();bitmap=decoded;
                 long decodedAt=SystemClock.elapsedRealtime();
                 if(!ready||!slot.current(f.epoch))continue;
-                if(peaking||histogram)analyze(bitmap,decodedAt);else analysisValid=false;
+                if(peaking||histogram)analyze(bitmap,decodedAt,f.jpeg);else analysisValid=false;
                 if(!ready||!slot.current(f.epoch))continue;
                 Canvas c=null;try{
                     c=getHolder().lockHardwareCanvas();if(c==null)continue;
@@ -74,17 +76,18 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
             }catch(Exception e){if(ready&&slot.current(f.epoch))listener.failed("แสดงภาพไม่สำเร็จ · "+e.getMessage());}
         }}finally{queued.set(false);if(!closed&&slot.hasFrame())schedule();}
     }};
-    private void analyze(Bitmap source,long now){
+    private void analyze(Bitmap source,long now,byte[] data)throws java.io.IOException{
         // Histogram alone is <=5 Hz; enabled peaking follows each decoded frame. USB remains independent.
         if(!peaking&&analysisValid&&analyzedRevision==overlayRevision&&analysisAt>=0&&now-analysisAt<200)return;
-        if(pixels==null){pixels=new int[640*480];luma=new int[640*480];marks=new int[640*480];}
-        float ratio=Math.min(640f/source.getWidth(),480f/source.getHeight());int w=Math.max(1,Math.round(source.getWidth()*ratio)),h=Math.max(1,Math.round(source.getHeight()*ratio));
+        if(pixels==null){pixels=new int[720*480];luma=new int[720*480];marks=new int[720*480];}
+        float ratio=Math.min(720f/source.getWidth(),480f/source.getHeight());int w=Math.max(1,Math.round(source.getWidth()*ratio)),h=Math.max(1,Math.round(source.getHeight()*ratio));
         if(sample==null||sample.getWidth()!=w||sample.getHeight()!=h){
             if(sample!=null)sample.recycle();if(mask!=null)mask.recycle();sample=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);mask=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);sampleCanvas=new Canvas(sample);
         }
-        sampleRect.set(0,0,w,h);sampleCanvas.drawBitmap(source,null,sampleRect,paint);sample.getPixels(pixels,0,w,0,0,w,h);
-        MonitorAnalysis.compute(pixels,w,h,peaking,luma,bins,marks,peakDensity);
-        if(peaking){int radius=peakSize-1;if(radius>0){java.util.Arrays.fill(pixels,0,w*h,0);for(int y=radius;y<h-radius;y++)for(int x=radius;x<w-radius;x++){int pos=y*w+x;if(marks[pos]!=0)for(int dy=-radius;dy<=radius;dy++)for(int dx=-radius;dx<=radius;dx++)pixels[pos+dy*w+dx]=0xeaff6040;}mask.setPixels(pixels,0,w,0,0,w,h);}else mask.setPixels(marks,0,w,0,0,w,h);}
+        boolean raw=PreviewCodec.signedUyvy(data);if(raw!=lastRaw||analyzedRevision!=overlayRevision){detector.reset();lastRaw=raw;}
+        if(raw)MonitorAnalysis.fromCameraLuma(data,peaking,luma,bins,marks,peakDensity,detector,filterStrongEdges);
+        else{sampleRect.set(0,0,w,h);sampleCanvas.drawBitmap(source,null,sampleRect,paint);sample.getPixels(pixels,0,w,0,0,w,h);MonitorAnalysis.compute(pixels,w,h,peaking,luma,bins,marks,peakDensity,detector,filterStrongEdges);}
+        if(peaking){int radius=peakSize-1;if(radius>0){java.util.Arrays.fill(pixels,0,w*h,0);for(int y=0;y<h-peakSize+1;y++)for(int x=0;x<w-peakSize+1;x++){int pos=y*w+x;if(marks[pos]!=0)for(int dy=0;dy<peakSize;dy++)for(int dx=0;dx<peakSize;dx++)pixels[pos+dy*w+dx]=0xe6ff5030;}mask.setPixels(pixels,0,w,0,0,w,h);}else mask.setPixels(marks,0,w,0,0,w,h);}
         if(histogram)histogramSnapshot=bins.clone();
         analysisAt=now;analyzedRevision=overlayRevision;analysisValid=true;
     }

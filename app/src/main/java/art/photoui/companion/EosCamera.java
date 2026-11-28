@@ -10,7 +10,7 @@ public final class EosCamera {
     public final Map<Integer,Long> properties=new HashMap<Integer,Long>();
     public final Set<Integer> operations;
     private final Port port;
-    public int status=-1,lastFrameType;
+    public int status=-1,lastFrameType;public long stillObjects;
     public boolean sampleRequested;public RecSample sample;
     public String lensName;public long freeCardBytes=-1,freeCardAt=-1;private long nextRefresh,nextStorage;private int refreshCursor;private final Set<Integer> unsupportedReads=new HashSet<Integer>();
     public String frameSummary="ยังไม่มีข้อมูลเฟรม";
@@ -25,6 +25,7 @@ public final class EosCamera {
         properties.putAll(Ptp.properties(bytes));
         for(int p=0;p<bytes.length;){int n=(int)Ptp.u32(bytes,p);long type=Ptp.u32(bytes,p+4);
             if(type==0xc189&&n>=13&&Ptp.u32(bytes,p+8)==0xd1d8)lensName=CameraFields.ascii(bytes,p+12,p+n);
+            if((type==0xc181||type==0xc1a7)&&n>=20){int format=Ptp.u16(bytes,p+16);if(format==0x3801||format==0xb101||format==0xb103)stillObjects++;}
             if(type==0xc18b){if(n<12)throw new IOException("EOS camera status สั้นเกินไป");status=(int)Ptp.u32(bytes,p+8);}
             p+=n;
         }
@@ -73,6 +74,10 @@ public final class EosCamera {
         // Relinquish unsafe deferred mode restoration rather than changing a later user session.
         if(error==null)changedMode=false;
         if(error!=null)throw error;
+    }
+    public void returnStillControls()throws IOException{
+        poll();Long mode=properties.get(0xd105),rec=properties.get(0xd1b8);
+        if(CameraModes.still(mode)&&Long.valueOf(0).equals(rec)&&Long.valueOf(1).equals(properties.get(0xd1b1)))set(0xd1b1,0);
     }
     public byte[] frame()throws IOException{
         if(!live||!previewMode())return null;
