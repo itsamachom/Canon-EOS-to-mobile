@@ -7,6 +7,7 @@ import android.os.*;
 import android.view.*;
 import android.widget.*;
 import java.io.*;
+import android.net.Uri;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -18,7 +19,8 @@ public final class MainActivity extends Activity {
     private final ScheduledExecutorService usbWorker=Executors.newSingleThreadScheduledExecutor();
     private UsbManager usb;private UsbDevice candidate;private volatile Session session;
     private volatile boolean destroyed,paused,connecting,closing;private boolean registered;
-    private VideoSurface surface;private TextView message,stats,heading,exposure;private Button connect,peak,hist;
+    private VideoSurface surface;private TextView message,stats,heading,exposure;private Button connect,peak,hist,probe;
+    private RecSample pendingSample;private boolean sampleDialog;
     private boolean peaking,histogram;private volatile String state="ต่อ Canon 600D ด้วย USB OTG · ใช้เฉพาะโหมด Movie";
     private volatile String metrics="12 fps เป้ารับ · ยังไม่มีผลวัดจริง";private volatile long lastPresented;
     private final ArrayDeque<String> diagnostics=new ArrayDeque<String>();
@@ -39,7 +41,8 @@ public final class MainActivity extends Activity {
         message=new TextView(this);message.setTextColor(Color.rgb(218,230,236));message.setTextSize(19);message.setGravity(Gravity.CENTER);message.setPadding(dp(25),dp(50),dp(25),dp(65));
         root.addView(message,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout bar=new LinearLayout(this);bar.setOrientation(LinearLayout.HORIZONTAL);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(10),0,dp(6),0);bar.setBackgroundColor(0xa0081117);
-        heading=new TextView(this);heading.setText("600D VIDEO · 0.5.1");heading.setTextColor(Color.WHITE);heading.setTextSize(12);heading.setGravity(Gravity.CENTER_VERTICAL);bar.addView(heading,new LinearLayout.LayoutParams(0,dp(46),1));
+        heading=new TextView(this);heading.setText("600D VIDEO · 0.5.2");heading.setTextColor(Color.WHITE);heading.setTextSize(12);heading.setGravity(Gravity.CENTER_VERTICAL);bar.addView(heading,new LinearLayout.LayoutParams(0,dp(46),1));
+        probe=button("เก็บข้อมูล REC",new View.OnClickListener(){public void onClick(View v){requestSample();}});bar.addView(probe);
         connect=button("เชื่อมต่อ",new View.OnClickListener(){public void onClick(View v){if(session!=null)disconnect(false);else scan();}});bar.addView(connect);
         FrameLayout.LayoutParams top=new FrameLayout.LayoutParams(-1,dp(46),Gravity.TOP);root.addView(bar,top);
         LinearLayout bottom=new LinearLayout(this);bottom.setGravity(Gravity.CENTER_VERTICAL);bottom.setPadding(dp(10),0,dp(6),0);bottom.setBackgroundColor(0xa0081117);
@@ -62,7 +65,8 @@ public final class MainActivity extends Activity {
         Session s=session;long now=SystemClock.elapsedRealtime();boolean playing=s!=null&&s.videoEligible&&!paused&&now-lastPresented<1500&&lastPresented>0;
         if(!playing&&s!=null&&s.videoEligible&&lastPresented>0&&now-lastPresented>=1500){s.videoEligible=false;surface.clear();state("ภาพค้าง · รอ JPEG ใหม่จากกล้อง");}
         message.setVisibility(playing?View.GONE:View.VISIBLE);message.setText(state);
-        heading.setText("600D VIDEO · "+(s==null?"0.5.1":s.recording?"● REC":"Movie monitor"));
+        probe.setEnabled(s!=null&&!connecting&&!sampleDialog);
+        heading.setText("600D VIDEO · "+(s==null?"0.5.2":s.recording?"● REC":"Movie monitor"));
         connect.setText(s==null?"เชื่อมต่อ":"ยกเลิก");connect.setEnabled(!connecting&&!closing&&!paused);
         if(s!=null&&now-s.statsAt>=1000){long elapsed=Math.max(1,now-s.statsAt);metrics=String.format(Locale.US,"รับ %.1f / แสดง %.1f fps · USB %d ms\nDecode %d · Draw %d · หลังรับ→ส่งจอ %d ms",s.received.getAndSet(0)*1000.0/elapsed,s.displayed.getAndSet(0)*1000.0/elapsed,s.lastUsb,s.lastDecode,s.lastDraw,s.lastAge);s.statsAt=now;}
         exposure.setVisibility(s!=null&&s.movieMode?View.VISIBLE:View.GONE);exposure.setText(s==null?"":s.exposureText);
@@ -89,7 +93,7 @@ public final class MainActivity extends Activity {
     }
     private final Runnable tick=new Runnable(){public void run(){
         if(destroyed)return;long started=SystemClock.elapsedRealtime(),next=200;Session s=session;
-        try{if(s!=null&&!paused&&!connecting&&!s.cancelled){long requested=s.monitor.step();next=MovieMonitor.delay(SystemClock.elapsedRealtime()-started,requested);}}
+        try{if(s!=null&&!paused&&!connecting&&!s.cancelled){long requested;try{requested=s.monitor.step();}finally{s.deliverSample();}next=MovieMonitor.delay(SystemClock.elapsedRealtime()-started,requested);}}
         catch(Ptp.Rejected e){if(e.code==0x2019||e.code==0xa102){if(s!=null){s.clear("กล้องยังไม่พร้อม · รอเฟรมใหม่");}next=100;}else fail(s,e);}
         catch(Exception e){fail(s,e);}
         finally{if(!destroyed)try{usbWorker.schedule(this,next,TimeUnit.MILLISECONDS);}catch(RejectedExecutionException ignored){}}
@@ -100,7 +104,16 @@ public final class MainActivity extends Activity {
         s.videoEligible=false;if(detached){s.abort();return;}closing=true;
         usbWorker.execute(new Runnable(){public void run(){try{s.close();}catch(Exception e){log("EVF cleanup: "+e.getMessage());}finally{s.abort();closing=false;}}});
     }
-    private void copyDiagnostics(){StringBuilder b=new StringBuilder("600D Video Monitor 0.5.1\nAndroid "+Build.VERSION.RELEASE+" / "+Build.MANUFACTURER+" "+Build.MODEL+"\n");b.append(metrics).append('\n');Session s=session;if(s!=null)b.append(s.exposureText).append('\n').append(s.camera==null?"":s.camera.frameSummary).append('\n');synchronized(this){for(String line:diagnostics)b.append(line).append('\n');}
+    private void requestSample(){
+        if(session==null||sampleDialog)return;
+        new AlertDialog.Builder(this).setTitle("เก็บตัวอย่างช่วง REC").setMessage("กด REC ที่กล้องให้เกิดหน้าจอดำก่อน แล้วเก็บข้อมูลหนึ่งเฟรม ไฟล์อาจมีภาพที่กล้องเห็น บันทึก ZIP แล้วส่งให้ผู้พัฒนาเพื่อตรวจรูปแบบภาพ").setNegativeButton("ยกเลิก",null).setPositiveButton("เก็บและเลือกที่บันทึก",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int which){final Session s=session;if(s==null||s.cancelled)return;usbWorker.execute(new Runnable(){public void run(){if(s==session&&!s.cancelled){s.camera.sampleRequested=true;state("รอตัวอย่าง REC ที่ไม่ใช่ JPEG · เมื่อได้แล้วจะเปิดหน้าบันทึก");}}});}}).show();
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);if(request!=51)return;sampleDialog=false;final RecSample saved=pendingSample;pendingSample=null;
+        if(result!=RESULT_OK||data==null||data.getData()==null||saved==null)return;final Uri uri=data.getData();
+        usbWorker.execute(new Runnable(){public void run(){try(OutputStream out=getContentResolver().openOutputStream(uri,"w")){if(out==null)throw new IOException("เปิดไฟล์ไม่ได้");saved.write(out);main.post(new Runnable(){public void run(){if(!destroyed)Toast.makeText(MainActivity.this,"บันทึก ZIP แล้ว · ส่งไฟล์นี้กลับในแชต",Toast.LENGTH_LONG).show();}});}catch(Exception e){log("บันทึกตัวอย่างไม่สำเร็จ: "+e.getMessage());main.post(new Runnable(){public void run(){if(!destroyed)Toast.makeText(MainActivity.this,"บันทึกตัวอย่างไม่สำเร็จ",Toast.LENGTH_LONG).show();}});}}});
+    }
+    private void copyDiagnostics(){StringBuilder b=new StringBuilder("600D Video Monitor 0.5.2\nAndroid "+Build.VERSION.RELEASE+" / "+Build.MANUFACTURER+" "+Build.MODEL+"\n");b.append(metrics).append('\n');Session s=session;if(s!=null)b.append(s.exposureText).append('\n').append(s.camera==null?"":s.camera.frameSummary).append('\n');synchronized(this){for(String line:diagnostics)b.append(line).append('\n');}
         ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("600D diagnostics",b.toString()));Toast.makeText(this,"คัดลอกสถานะแล้ว",Toast.LENGTH_SHORT).show();}
     private final class Session implements MovieMonitor.Output {
         final UsbDevice device;final UsbDeviceConnection connection;final UsbInterface iface;final Ptp ptp;
@@ -130,6 +143,11 @@ public final class MainActivity extends Activity {
         public void frame(byte[] jpeg,long at,long ms){if(this!=session||paused||cancelled)return;received.incrementAndGet();videoEligible=true;surface.offer(jpeg,at,ms);}
         public void clear(String text){if(this!=session)return;movieMode=camera!=null&&camera.movie();if(movieMode)exposureText=ExposureReadout.summary(camera.properties);videoEligible=false;surface.clear();lastPresented=0;metrics="12 fps เป้ารับ · รอภาพ Movie";state(text);}
         public void status(boolean rec){recording=rec;movieMode=camera.movie();exposureText=ExposureReadout.summary(camera.properties);}
+        void deliverSample(){if(camera==null||camera.sample==null)return;final RecSample captured=camera.sample;camera.sample=null;
+            main.post(new Runnable(){public void run(){if(destroyed||sampleDialog)return;pendingSample=captured;sampleDialog=true;
+                try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE,"600D-REC-sample.zip"),51);}catch(Exception e){sampleDialog=false;pendingSample=null;state("เปิดหน้าบันทึกไม่ได้ · "+e.getMessage());}
+            }});
+        }
         void close()throws IOException{if(cancelled)return;timeout=1000;try{if(monitor!=null)monitor.close();if(eventMode)call(0x9115,0);if(remote)call(0x9114,0);if(opened)call(0x1003);}finally{abort();}}
         void abort(){cancelled=true;videoEligible=false;connection.close();}
     }

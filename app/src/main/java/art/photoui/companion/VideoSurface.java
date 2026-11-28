@@ -56,7 +56,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
                     c.drawColor(Color.BLACK);float scale=Math.min(c.getWidth()/(float)bitmap.getWidth(),c.getHeight()/(float)bitmap.getHeight());
                     float w=bitmap.getWidth()*scale,h=bitmap.getHeight()*scale;destination.set((c.getWidth()-w)/2,(c.getHeight()-h)/2,(c.getWidth()+w)/2,(c.getHeight()+h)/2);
                     c.drawBitmap(bitmap,null,destination,paint);
-                    if(analysisValid&&peaking)c.drawBitmap(mask,null,destination,null);
+                    if(analysisValid&&peaking)c.drawBitmap(mask,null,destination,paint);
                     if(analysisValid&&histogram)drawHistogram(c);
                 }finally{if(c!=null)getHolder().unlockCanvasAndPost(c);}
                 long done=SystemClock.elapsedRealtime();
@@ -67,8 +67,8 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     private void analyze(Bitmap source,long now){
         // Histogram alone is <=5 Hz; enabled peaking follows each decoded frame. USB remains independent.
         if(!peaking&&analysisValid&&analyzedRevision==overlayRevision&&analysisAt>=0&&now-analysisAt<200)return;
-        if(pixels==null){pixels=new int[320*240];luma=new int[320*240];marks=new int[320*240];}
-        float ratio=Math.min(320f/source.getWidth(),240f/source.getHeight());int w=Math.max(1,Math.round(source.getWidth()*ratio)),h=Math.max(1,Math.round(source.getHeight()*ratio));
+        if(pixels==null){pixels=new int[640*480];luma=new int[640*480];marks=new int[640*480];}
+        float ratio=Math.min(640f/source.getWidth(),480f/source.getHeight());int w=Math.max(1,Math.round(source.getWidth()*ratio)),h=Math.max(1,Math.round(source.getHeight()*ratio));
         if(sample==null||sample.getWidth()!=w||sample.getHeight()!=h){
             if(sample!=null)sample.recycle();if(mask!=null)mask.recycle();sample=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);mask=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);sampleCanvas=new Canvas(sample);
         }

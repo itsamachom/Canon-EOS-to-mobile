@@ -11,6 +11,7 @@ public final class EosCamera {
     public final Set<Integer> operations;
     private final Port port;
     public int status=-1,lastFrameType;
+    public boolean sampleRequested;public RecSample sample;
     public String frameSummary="ยังไม่มีข้อมูลเฟรม";
     public boolean live,changedMode,changedOutput;
     private Long oldMode,oldOutput;
@@ -82,6 +83,7 @@ public final class EosCamera {
             }p+=(int)n;
         }
         frameSummary="segments "+(shape.length()==0?"ไม่มี":shape.toString());
+        if(unsupported&&sampleRequested){sampleRequested=false;if(b.length<=RecSample.MAX_BYTES)sample=new RecSample(b,"responseBytes="+b.length+"\n"+frameSummary+"\nmode="+properties.get(0xd105)+"\nrecord="+properties.get(0xd1b8)+"\nshutterCode="+properties.get(0xd102)+"\napertureCode="+properties.get(0xd101)+"\nisoCode="+properties.get(0xd103)+"\nNo arbitrary memory reads, scripts, shutter or REC commands.\n");}
         if(unsupported)throw new Notice("Live View ไม่มี JPEG ที่รองรับ ("+frameSummary+") · USB ยังเชื่อมต่ออยู่");
         return null;
     }

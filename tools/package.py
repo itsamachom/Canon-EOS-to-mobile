@@ -43,8 +43,8 @@ info={
  'video_only':True,'required_eos_mode':20,'unknown_mode_policy':'wait; no frame reads','event_poll_interval_ms':200,'mode_detection_timing':'between USB transactions; not a hard 200ms limit',
  'target_live_fps':12,'fps_selector':False,'screen_orientation':'landscape','remote_capture_controls':False,'exposure_controls':False,'gallery':False,'exposure_readout':True,
  'pipeline':'USB worker -> one pending latest JPEG -> native Bitmap decoder/render worker -> hardware SurfaceView; no WebView, HTTP, JS, disk or Base64 per frame',
- 'analysis':'optional original JPEG Sobel peaking / luminance histogram; both OFF by default; buffers lazy/reused',
- 'hardware_fps_verified':False,'end_to_end_latency_measured':False,
+ 'analysis':'optional original sparse high-frequency thin detail aid at <=640x480 and luminance histogram; not ML overlay; both OFF by default',
+ 'rec_sample':'explicit opt-in only; one response <=2 MiB, saved by Android picker; may include visible scene; no auto upload','actual_ml_screen_transport':False,'unknown_type9_decoder':False,'hardware_fps_verified':False,'end_to_end_latency_measured':False,
  'live_view':'JPEG in segments 1/9/11; bounded candidate scan and 1 Hz unsupported-format recovery without EVF writes; no unknown non-JPEG decoder; REC monitoring unverified',
  'apk_sha256':apk_sha,'license':'MIT'
 }
