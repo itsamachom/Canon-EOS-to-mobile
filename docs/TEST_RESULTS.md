@@ -1,8 +1,8 @@
-# Verification — 0.4.0-prototype
+# Verification — 0.5.0-prototype
 
-- Host Java: PTP parser/container/fuzz, EOS/EVF/cache regression and mailbox tests. Historical shutter/settings helpers remain tested but have no Android bridge/UI access in this release. Exact counts are in BUILD_INFO.
-- Synthetic pixel tests: black/white/RGB histogram bins and totals, flat-image rejection, localized Sobel edges, disabled edges and malformed dimensions. These do not establish optical focus accuracy.
-- Headless browser: three tabs with no capture/settings/FPS selector, five landscape viewport widths, gallery thumbnail/multiselect/full JPEG/batch cancellation, read-only HUD, same-origin JPEG canvas overlays, toggle/zoom/stale clearing, frame acknowledgement and demo/real isolation. Screenshots are demo UI only.
-- APK v2/v3 signature, versionCode 5, matching published signing certificate, APK/source assets and archive checksums verified at packaging.
+- Java host: PTP container/parser/fragmentation/error paths plus 2,000 malformed parser cases. Removed shutter/media/settings tests together with those implementations; lower test counts do not represent missing claimed coverage.
+- Java movie monitor: Movie and unknown/non-Movie guards, mode transition during startup, automatic resume, recording-state reporting with no REC/mode writes, partial startup cleanup, EVF ownership, non-JPEG halt/retry, stale/recovery, frame budget, bounded latest-only mailbox and generation invalidation, JPEG bounds and optional Sobel/luminance analysis. Exact counts in BUILD_INFO.
+- APK structure: native Activity/SurfaceView pipeline, absence of WebView/JavaScript bridge/gallery assets, manifest landscape/version, no requested network/storage permission, signer matches public 0.4.0. Archive and SHA256 checks run when packaging.
+- Browser tests/screenshots retired because this version has no browser UI. APK compilation/inspection does **not** test Android widgets, Surface/Bitmap behaviour, lifecycle, orientation, USB permissions, transport, REC monitoring or actual performance.
 
-**Not tested:** physical Android or emulator, orientation lock/OS overrides, USB permission/dialogs/transport, folder picker, camera output/lifecycle/recording, focus accuracy, phone heat/battery and real frame rate/latency. 12 fps is a fixed target, not an achieved measurement. Histogram describes downsampled Live View JPEG, not RAW clipping.
+**No physical Android, emulator or camera validation performed.** No measured 12 fps, delay, focus accuracy, power/thermal improvement or end-to-end latency is claimed. Display-submit timing is not physical screen presentation timing. Real hardware testing is the next required validation step; see INSTALL_TH.

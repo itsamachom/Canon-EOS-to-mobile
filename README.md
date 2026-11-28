@@ -1,98 +1,100 @@
-# Canon EOS to mobile — 600D Companion
+# 600D Video Monitor — Canon EOS to mobile
 
-แอป Android ภาษาไทยสำหรับ **Canon EOS 600D / Rebel T3i / Kiss X5** ผ่าน USB OTG
-รุ่น **0.4.0-prototype** เน้นจอมอนิเตอร์และรับภาพ ล็อกแนวนอนทั้งแอป ไม่มีหน้าสั่งถ่ายหรือปรับค่าแสง
+แอป Android **0.5.0-prototype** สำหรับใช้มือถือเป็นจอมอนิเตอร์วิดีโอของ **Canon EOS 600D / Rebel T3i / Kiss X5** ผ่าน USB OTG
+เหลือจอเดียวแนวนอน **รับภาพเฉพาะ Movie** หากอยู่โหมดอื่นหรือยังอ่านโหมดไม่ได้ จะแสดง “รอเฉพาะโหมดวิดีโอ”
 
 ## ดาวน์โหลด
 
-- **[APK 0.4.0](downloads/0.4.0/600D-Companion-0.4.0-prototype.apk?raw=true)** — เปิดแล้วกด Download raw file
-- [คู่มือภาษาไทย](docs/INSTALL_TH.md) / [ซอร์ส ZIP](downloads/0.4.0/600D-Companion-0.4.0-source.zip?raw=true)
-- [Checksum](downloads/0.4.0/SHA256SUMS) / [BUILD_INFO](downloads/0.4.0/BUILD_INFO.json)
-- [สิ่งที่เปลี่ยน](docs/RELEASE_0.4.0.md) / [ผลทดสอบ](docs/TEST_RESULTS.md)
+- **[APK 0.5.0](downloads/0.5.0/600D-Companion-0.5.0-prototype.apk?raw=true)** → Download raw file
+- [คู่มือติดตั้งภาษาไทย](docs/INSTALL_TH.md) / [ซอร์สตรงรุ่น](downloads/0.5.0/600D-Companion-0.5.0-source.zip?raw=true)
+- [SHA256SUMS](downloads/0.5.0/SHA256SUMS) / [BUILD_INFO](downloads/0.5.0/BUILD_INFO.json)
+- [สิ่งที่เปลี่ยน](docs/RELEASE_0.5.0.md) / [หลักฐานทดสอบและข้อจำกัด](docs/TEST_RESULTS.md)
 
-APK ใช้ติดตั้งบนมือถือ ไม่ใช่เฟิร์มแวร์กล้อง ไม่ต้องติดตั้ง ML เพิ่ม
-เซ็นกุญแจ prototype เดียวกับ 0.1.1/0.2.0/0.3.0, versionCode 5 สำหรับติดตั้งทับ กุญแจส่วนตัวไม่รวมในซอร์ส
-ผ่านการบิลด์และทดสอบจำลอง **ยังไม่ได้ลอง 0.4.0 บน Android/600D จริง** จึงไม่รับรองความเร็วหรือความแม่นยำทางแสง
+ติดตั้งบนมือถือ Android 8+ ไม่ใช่เฟิร์มแวร์กล้อง ไม่ต้องติดตั้ง ML เพิ่ม
+ชื่อแอปเป็น **600D Video Monitor** ใช้ app ID เดิมและกุญแจ prototype เดียวกับ 0.4.0, versionCode 6 สำหรับติดตั้งทับ
+**ยังไม่ได้ลอง 0.5.0 บน Android/600D จริงหรือ emulator** ผลทดสอบ host/บิลด์ไม่ยืนยัน fps ดีเลย์ ความแม่นยำโฟกัส หรือการส่งภาพระหว่าง REC
 
-## ใช้งาน
+## การทำงานใหม่
 
-| หน้า | การทำงาน |
-|---|---|
-| เชื่อมต่อ | สิทธิ์ USB, รุ่นกล้อง/firmware, โหมดสาธิต, สถานะวินิจฉัย |
-| ภาพในการ์ด | Thumbnail, เลือกหลายภาพ, JPEG เต็ม, ดาวน์โหลดครั้งละ 1–80 ภาพ |
-| มอนิเตอร์ | เป้ารับคงที่ 12 fps, Peaking, Histogram, เส้นตาราง, ขยายจอ, เต็มจอ |
+1. เปิดแอป ต่อ OTG + USB Mini-B ที่ส่งข้อมูลได้ และอนุญาต USB
+2. หมุนกล้องไป **Movie** แอปเริ่มรับภาพอัตโนมัติ ไม่เปลี่ยนโหมดกล้องให้
+3. กลับโหมดอื่น: ล้างภาพและหยุดขอเฟรมเมื่ออ่านเหตุการณ์เปลี่ยนโหมด กลับ Movie จะเริ่มรับใหม่
+4. ถ่าย/เริ่มและหยุด REC ปรับค่าแสง และโฟกัสที่ตัวกล้อง
+5. ปุ่มเชื่อมต่อ/ยกเลิกใช้เริ่มหรือหยุด USB monitor เท่านั้น ไม่ใช่ปุ่มหยุด REC
 
-ปรับโหมด ค่าแสง โฟกัส กดถ่าย และเริ่ม/หยุดวิดีโอที่ตัวกล้อง ไม่มีคำสั่งเหล่านี้ใน UI/Android bridge
-แอปยังเปิด/คืนค่า EVF เพื่อรับภาพ USB ตามเงื่อนไขเดิม แต่ไม่เขียนค่า ISO/รูรับแสง/ชัตเตอร์/EV
+ตัด gallery, thumbnail, ดาวน์โหลด, สาธิต, หน้าถ่ายภาพ, ปรับค่ากล้อง, เส้นตาราง, ซูม และการนำทางหลายหน้าออกจากแอป
+เหลือ **Peaking / Histogram** เป็นตัวช่วยเลือกเปิดได้ โดย **ปิดทั้งคู่ตั้งแต่เริ่ม** เพื่อให้เส้นทางแสดงภาพทำงานน้อยที่สุด
 
-<img src="previews/04-monitor-demo.png" width="800" alt="หน้ามอนิเตอร์แนวนอนพร้อม Peaking และ Histogram ในโหมดสาธิต">
+## ลดงานระหว่างกล้องกับจอ
 
-ภาพข้างบนเป็น screenshot จาก browser ที่ใช้ภาพจำลอง ไม่ใช่ผลทดสอบกล้องหรือ fps จริง
+```mermaid
+flowchart LR
+  USB[USB / EOS JPEG] --> Gate[ตรวจ Movie]
+  Gate --> Latest[เก็บเฉพาะเฟรมล่าสุด]
+  Latest --> Decode[Android JPEG decode]
+  Decode --> Surface[Hardware SurfaceView]
+  Gate -->|โหมดอื่น| Wait[ล้างภาพและแสดงหน้ารอ]
+```
 
-## Focus Peaking และ Histogram
+- เปลี่ยนจาก WebView/JavaScript/canvas เป็น Android SurfaceView โดยตรง ไม่มี local HTTP, Base64, DOM หรือ browser frame ACK
+- แยกงาน USB และ decode/draw คนละ thread มี JPEG ค้างรอได้หนึ่งเฟรมกับเฟรมที่กำลัง decode อีกหนึ่งเฟรม ข้าม backlog โดยไม่ฉายซ้ำเฟรมเก่า
+- ใช้ bitmap ซ้ำเมื่อ Android อนุญาต, ขอ RGB565 สำหรับภาพพรีวิว, ไม่เขียนดิสก์หรือบันทึกวิดีโอในมือถือ
+- อัปเดต UI สถานะ 2 ครั้ง/วินาที แทนสร้างงาน UI ทุกเฟรม ตัวนับใช้ atomic และไม่บล็อกงาน USB
+- คงเป้ารับ **12 fps** ตามข้อกำหนดก่อนหน้า ไม่มีปุ่มปรับ นับเวลาที่ใช้กับ USB/event ในงบเฟรม ไม่เพิ่มเวลาพัก 84 ms หลังงานทุกครั้ง
+- อ่าน event โหมดระหว่างทำงานประมาณทุก 200 ms รวมเวลารอ USB ปัจจุบัน ดังนั้น **ไม่รับรองการตอบสนองภายใน 200 ms** หากกล้อง/สายไม่ตอบ
+- เมื่อตรวจพบโหมดอื่น พักแอป ถอดสาย หรือภาพค้าง จะยกเลิกเฟรมในคิวและล้างภาพเดิม การกลับแอปอาจต้องกดเชื่อมต่อใหม่หาก USB cleanup ยังไม่เสร็จ
 
-เปิดทั้งสองอย่างให้ตั้งแต่เริ่ม แตะ **Peaking** / **Histogram** เพื่อซ่อนหรือแสดงได้
-Peaking เน้นขอบภาพสีแดงด้วย Sobel บนภาพ JPEG ที่ย่อให้ด้านยาวไม่เกิน 320 px ไม่ใช่ autofocus หรือการยืนยันว่าตัวแบบเข้าโฟกัส
-ขอบลายละเอียด/นอยส์อาจถูกเน้น ขอบคอนทราสต์ต่ำอาจไม่ขึ้น ควรตรวจด้วยตาหรือขยายภาพก่อนถ่ายจริง
-Histogram เป็น luminance 256 ระดับ (รวมเป็น 128 แท่งบนจอ) จากเฟรม JPEG เต็มก่อนซูม ไม่ใช่ RAW หรือ RGB histogram
-ความสว่างผ่านการประมวลผล/Picture Style ของกล้องแล้ว จึงไม่ใช้ยืนยัน RAW clipping
-ทั้งสองคำนวณใหม่ในมือถือ ไม่คัดลอกโค้ดหรือดึง overlay ของ Magic Lantern และไม่เขียนลง JPEG ที่ดาวน์โหลด
-ซ่อนผลวิเคราะห์เมื่อหยุด ภาพค้าง ออกจากหน้า หรือถอดสาย; หาก canvas อ่านภาพไม่ได้ จะแจ้งและยังแสดง Live View ต่อ
+การลดขั้นตอนเป็นการปรับโครงสร้างซอฟต์แวร์ **ไม่ใช่ผลวัดว่าดีเลย์น้อยกี่ ms** 12 fps ห่างกันประมาณ 83 ms อยู่แล้ว ยังมีเวลาสร้าง JPEG ในกล้อง USB และจอโทรศัพท์ จึงไม่ใช่ zero-latency หรือ hard real-time
+ใช้สาย OTG/Mini-B ที่ส่งข้อมูลได้โดยตรง ไม่ใช้ hub หากไม่จำเป็น
 
-## Live View และข้อจำกัด
+## ข้อมูลบนจอ
 
-ตั้งเป้ารับคงที่ **12 fps** ไม่มีตัวเลือกเฟรมเรต ใช้เฟรมล่าสุด ไม่สะสมคิว ไม่ Base64/เขียนดิสก์ทุกเฟรม
-ตัวเลขรับ/แสดงเป็นผลในแอป ไม่ใช่ fps เซ็นเซอร์หรือ MOV และไม่รับรองว่าจะได้ 12 จริงเมื่อ USB/กล้อง/มือถือช้า
-เวลาหลังรับถึงแสดงไม่รวมเวลาภายในกล้องหรือ USB จึงไม่ใช่ motion-to-photon latency ทั้งระบบ
-ภาพ USB PTP/EOS ไม่ใช่ HDMI/UVC และไม่ใช่สำเนาเมนู Canon/AF boxes/ML overlays ทั้งจอ
-รับ JPEG segments 1/11 และ JPEG-in-9; segment 9 non-JPEG ยังไม่รองรับ
-Movie/ขณะ REC ต้องลองกับกล้องจริง เริ่มมอนิเตอร์ก่อน REC แล้วกดที่กล้อง หากไม่มีเฟรมใหม่จะแจ้งภาพค้าง
-ออกหน้ามอนิเตอร์/พักแอปจะหยุดรับและพยายามคืน EVF ที่แอปเปลี่ยน ไม่สั่งหยุด REC
+รับ fps = จำนวน JPEG response, แสดง fps = จำนวนครั้งส่งภาพให้ Surface, ไม่ยืนยันว่าแต่ละ response เป็นภาพเซ็นเซอร์ใหม่
+USB ms = เวลาคำขออ่านเฟรม; Decode / Draw และหลังรับ→ส่งจอ ms วัดขั้นตอนในแอป **ไม่ใช่ motion-to-photon latency** และไม่รวมเวลาภายในกล้องก่อนส่ง
+การส่ง Surface สำเร็จไม่ได้ยืนยันว่าพิกเซลปรากฏบนจอในเวลานั้นจริง กดค้างบรรทัดสถิติเพื่อคัดลอกสถานะวินิจฉัย
+REC แสดงจากสถานะที่กล้องรายงาน ไม่ใช่คำสั่งเริ่มบันทึก
 
-## ภาพในการ์ด
+## Peaking / Histogram
 
-Thumbnail ใช้ในตาราง ดูชัดอ่าน JPEG ต้นฉบับผ่าน GetObject ไม่มีการบีบอัดใหม่ รองรับ JPEG ≤64 MiB
-เลือกได้ไม่เกิน 80 ภาพ เลือกโฟลเดอร์ Android ครั้งเดียวต่อชุด รับทีละไฟล์ และหยุดหลังไฟล์ปัจจุบันได้
-ไม่ลบต้นฉบับ Cache 128 MiB ไม่ใช่ที่เก็บถาวร ยังไม่ดาวน์โหลด RAW/MLV
+- เปิด Peaking เพื่อเน้นขอบสีแดงด้วย Sobel บนภาพ JPEG ที่ย่อไม่เกิน 320×240 ให้ตามเฟรมที่ decode ไม่ใช่ autofocus หรือผลยืนยันโฟกัส
+- Histogram เป็น luminance JPEG รวมเป็น 128 แท่ง ก่อนซูม (รุ่นนี้ไม่มีซูม) ไม่ใช่ RAW/RGB หรือข้อมูล clipping ของเซ็นเซอร์
+- Histogram อย่างเดียววิเคราะห์ไม่เกิน 5 ครั้ง/วินาที ถ้าเปิด Peaking จะคำนวณตามเฟรม ใช้ buffer ซ้ำและจอง buffer ภาพวิเคราะห์เมื่อเปิดใช้งานครั้งแรก
+- เป็นโค้ดเขียนใหม่ในมือถือ ไม่ดึง overlay หรือโค้ดจาก Magic Lantern ปิดได้เพื่อลดภาระ
+- Peaking อาจเน้น noise/ลวดลาย หรือพลาดขอบคอนทราสต์ต่ำ ควรตรวจโฟกัสด้วยตา
 
-## ติดตั้งและพัฒนา
+## ข้อจำกัดสำคัญของ 600D
 
-Android 8+ รองรับ USB Host/OTG, WebView ที่อัปเดต และสาย USB Mini-B ที่ส่งข้อมูลได้
-แอปขอแนวนอนผ่าน manifest; ต้องลองการหมุน/ระบบหลายหน้าต่างกับมือถือจริง Android บางอุปกรณ์อาจ override orientation
-Linux x86_64, Java 21+, Python 3.9+, Node.js; Android API35/build-tools35.0.0/ECJ3.39.0 ไม่มี Gradle/AndroidX
+USB PTP/EOS ไม่ใช่ HDMI/UVC และไม่ส่งหน้าจอ Canon/ML ทั้งจอ รองรับ JPEG ใน segment 1/11 หรือ JPEG-in-9 เท่านั้น
+บางรูปแบบวิดีโอ/ระหว่าง REC อาจส่ง segment 9 non-JPEG หรือไม่ส่งเฟรม แอปจะแจ้งว่าไม่รองรับ ไม่มีการสร้างภาพปลอมทดแทน
+เมื่อพบ non-JPEG จะหยุดขอภาพ ไม่วน retry รัว ๆ หมุนออกจาก Movie แล้วกลับเข้าใหม่เพื่อลองอีกครั้ง
+เริ่มมอนิเตอร์ **ก่อน REC** เพื่อหลีกเลี่ยงการเปิด EVF ระหว่างบันทึก หากกล้องกำลัง REC และ EVF ยังไม่พร้อม แอปจะให้รอ
+ไม่ส่งคำสั่ง shutter, REC, เปลี่ยนโหมด, ISO/รูรับแสง/ชัตเตอร์/EV, format, ลบภาพ หรือเขียนเฟิร์มแวร์
+ยังต้องเปลี่ยนค่า EVF output เพื่อรับภาพ USB และพยายามคืนเฉพาะค่าที่แอปเปลี่ยน ไม่ปิด EVF mode เมื่อ REC/อยู่ Movie/ไม่ทราบสถานะ recording และยกเลิกการคืนค่าแบบเลื่อนเวลาเมื่อไม่ปลอดภัย
+จอกล้องอาจดับระหว่างส่ง USB ยังไม่รับรองภาพต่อเนื่องในทุกโหมด REC หรือกล้องรุ่นอื่น
+
+## บิลด์และตรวจสอบ
+
+Linux x86_64, Java 21+, Python 3.9+, Android API35/build-tools35.0.0/ECJ3.39.0 ไม่มี Gradle, AndroidX, browser หรือ Node runtime dependency
 
 ```sh
 python3 tools/setup-tools.py build/toolchain
 bash test.sh
 bash build-android.sh
+python3 tests/inspect-apk.py
 ```
 
-APK อยู่ `build/600D-Companion-0.4.0-prototype.apk` กำหนด TOOLCHAIN เพื่อใช้เครื่องมือที่ติดตั้งแล้ว
-อย่าลบ build/prototype.keystore ถ้าต้องการเซ็นอัปเดตด้วยกุญแจของคุณต่อไป การบิลด์เองไม่มีกุญแจเดิมจะได้ลายเซ็นใหม่
-SDK/ECJ มีใบอนุญาตแยกจากซอร์สแอป
-
-ทดสอบ browser ด้วย Node/Playwright/Chromium:
-
-```sh
-python3 -m http.server 8765 --directory app/src/main/assets
-# อีก terminal:
-NODE_PATH=/path/to/node_modules node tests/ui.cjs
-```
-
-ปรับ PREVIEW_URL / CHROMIUM_PATH ให้ตรงเครื่องได้ ผลทดสอบและจำนวนอยู่ BUILD_INFO
-Android installer, orientation, folder picker, lifecycle, USB, optical focus และ fps จริงยังต้องทดสอบบนอุปกรณ์
+กำหนด TOOLCHAIN เพื่อใช้ SDK ที่มีอยู่ได้ ผลลัพธ์ `build/600D-Companion-0.5.0-prototype.apk`
+อย่าลบ build/prototype.keystore หากต้องการใช้กุญแจบิลด์ของคุณต่อ กุญแจเดิมของ APK สาธารณะไม่แจกในซอร์ส บิลด์เองจึงอาจลงทับรุ่นที่แจกไม่ได้
+ผลตรวจ APK เป็นการตรวจไฟล์/manifest/DEX/signature ไม่ใช่ Android UI หรือ lifecycle test การตรวจลายเซ็นเทียบ 0.4.0 จะทำเมื่อมี APK รุ่นเดิมอยู่ใน checkout; ใช้ --require-signer-match เมื่อต้องการบังคับก่อนเผยแพร่
 
 ## ที่มาและใบอนุญาต
 
-โครงการ Android แยกจาก [EOS_ROM_MLV_Modify](https://github.com/itsamachom/EOS_ROM_MLV_Modify)
-ไม่มี ML/Canon firmware, ROM, cloud credential หรือ private signing key รวมใน repository
-PTP/EOS implementation เขียนใหม่เพื่อ interoperability ไม่รวม libgphoto2; ตรวจ operation/property และลำดับจาก:
+แยกจาก [EOS_ROM_MLV_Modify](https://github.com/itsamachom/EOS_ROM_MLV_Modify) ไม่มี ML/Canon firmware, ROM, cloud credential หรือ private key รวมในซอร์ส
+PTP/EOS เขียนใหม่เพื่อ interoperability ไม่รวม libgphoto2; อ้างอิงข้อมูลโปรโตคอลจาก:
 
-- [library.c](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/library.c): 600D USB ID, shutter event handling, EVF setup และ frame segments
-- [ptp.h](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/ptp.h): PTP/EOS identifiers
-- [ptp.c](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/ptp.c): EOS property data-out layout และ GetViewFinderData arguments
-- [ptp-pack.c](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/ptp-pack.c): event layout / CameraStatusChanged
-- [config.c](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/config.c): property types และ recording status
+- [library.c](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/library.c): USB ID/EVF/segments
+- [ptp.h](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/ptp.h), [ptp.c](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/ptp.c): identifiers/data layout
+- [ptp-pack.c](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/ptp-pack.c), [config.c](https://github.com/gphoto/libgphoto2/blob/master/camlibs/ptp2/config.c): events/Movie mode 0x0014/recording status
 
-ซอร์สแอปใช้ [MIT](LICENSE) มี Codex/LLM ช่วยพัฒนา/ตรวจ ไม่ใช่ Canon Camera Connect และไม่ได้รับการรับรองจาก Canon/Magic Lantern/libgphoto2
-[0.3.0 เดิม](downloads/0.3.0/), [0.2.0](downloads/0.2.0/) และ [0.1.1](downloads/0.1.1/) ยังคงอยู่เพื่ออ้างอิงและย้อนกลับ
+ซอร์สใช้ [MIT](LICENSE) มี Codex/LLM ช่วยพัฒนา ไม่ใช่ Canon Camera Connect และไม่ได้รับการรับรองจาก Canon/Magic Lantern/libgphoto2
+[0.4.0 เดิม](downloads/0.4.0/) และรุ่นก่อนยังเก็บไว้พร้อมซอร์สเพื่ออ้างอิง/ย้อนกลับ เอกสาร RELEASE รุ่นเก่าอธิบายความสามารถในรุ่นนั้น

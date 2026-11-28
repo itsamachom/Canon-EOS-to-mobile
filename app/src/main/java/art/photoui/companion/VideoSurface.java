@@ -1,0 +1,93 @@
+package art.photoui.companion;
+import android.content.Context;
+import android.graphics.*;
+import android.os.SystemClock;
+import android.view.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/** One native decode and Surface draw, independent of USB and the Activity UI thread. */
+public final class VideoSurface extends SurfaceView implements SurfaceHolder.Callback {
+    public interface Listener {void presented(long usbMs,long decodeMs,long drawMs,long ageMs);void failed(String text);}
+    private final FrameSlot slot=new FrameSlot();
+    private final ExecutorService renderer=Executors.newSingleThreadExecutor();
+    private final AtomicBoolean queued=new AtomicBoolean();
+    private final Listener listener; private volatile boolean ready,closed,accepting;
+    private long epoch; private Bitmap bitmap;private final BitmapFactory.Options options=new BitmapFactory.Options();
+    private final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG),lines=new Paint();
+    private final RectF destination=new RectF();
+    private volatile boolean peaking,histogram;
+    private int[] pixels,luma;private final int[] bins=new int[128];private final Rect sampleRect=new Rect();
+    private Bitmap sample,mask;private Canvas sampleCanvas;private int[] marks;
+    private long analysisAt=-1;private boolean analysisValid;private volatile int overlayRevision;private int analyzedRevision=-1;
+    public VideoSurface(Context context,Listener callback){
+        super(context);listener=callback;getHolder().addCallback(this);getHolder().setFormat(PixelFormat.OPAQUE);
+        options.inMutable=true;options.inPreferredConfig=Bitmap.Config.RGB_565;
+        lines.setStrokeWidth(1);lines.setColor(Color.rgb(255,85,55));
+    }
+    public void overlays(boolean peak,boolean hist){peaking=peak;histogram=hist;overlayRevision++;}
+    public synchronized void offer(byte[] jpeg,long at,long usbMs){
+        if(!ready||closed)return;if(!accepting){epoch=slot.begin();accepting=true;}
+        slot.offer(jpeg,at,usbMs,epoch);schedule();
+    }
+    public synchronized void clear(){accepting=false;slot.clear();if(!closed)renderer.execute(new Runnable(){public void run(){analysisValid=false;if(!accepting)blank();}});}
+    private void schedule(){if(!closed&&queued.compareAndSet(false,true))try{renderer.execute(drain);}catch(RejectedExecutionException ignored){queued.set(false);}}
+    private final Runnable drain=new Runnable(){public void run(){
+        try{FrameSlot.Frame f;while(!closed&&(f=slot.take())!=null){
+            if(!ready||!slot.current(f.epoch))continue;
+            long started=SystemClock.elapsedRealtime();
+            try{
+                // JPEG dimensions are checked before Android allocates a bitmap.
+                int[] size=JpegBounds.dimensions(f.jpeg);if(size[0]>4096||size[1]>4096)throw new IllegalArgumentException("เฟรมใหญ่เกินขอบเขตมอนิเตอร์");
+                options.inBitmap=bitmap;
+                Bitmap decoded;
+                try{decoded=BitmapFactory.decodeByteArray(f.jpeg,0,f.jpeg.length,options);}
+                catch(IllegalArgumentException reuse){options.inBitmap=null;decoded=BitmapFactory.decodeByteArray(f.jpeg,0,f.jpeg.length,options);}
+                if(decoded==null)throw new IllegalArgumentException("อ่าน JPEG ไม่สำเร็จ");
+                if(bitmap!=null&&decoded!=bitmap)bitmap.recycle();bitmap=decoded;
+                long decodedAt=SystemClock.elapsedRealtime();
+                if(!ready||!slot.current(f.epoch))continue;
+                if(peaking||histogram)analyze(bitmap,decodedAt);else analysisValid=false;
+                if(!ready||!slot.current(f.epoch))continue;
+                Canvas c=null;try{
+                    c=getHolder().lockHardwareCanvas();if(c==null)continue;
+                    // Check again after waiting for the display's surface buffer.
+                    if(!ready||!slot.current(f.epoch)){c.drawColor(Color.BLACK);continue;}
+                    c.drawColor(Color.BLACK);float scale=Math.min(c.getWidth()/(float)bitmap.getWidth(),c.getHeight()/(float)bitmap.getHeight());
+                    float w=bitmap.getWidth()*scale,h=bitmap.getHeight()*scale;destination.set((c.getWidth()-w)/2,(c.getHeight()-h)/2,(c.getWidth()+w)/2,(c.getHeight()+h)/2);
+                    c.drawBitmap(bitmap,null,destination,paint);
+                    if(analysisValid&&peaking)c.drawBitmap(mask,null,destination,null);
+                    if(analysisValid&&histogram)drawHistogram(c);
+                }finally{if(c!=null)getHolder().unlockCanvasAndPost(c);}
+                long done=SystemClock.elapsedRealtime();
+                if(slot.current(f.epoch))listener.presented(f.usbMs,decodedAt-started,done-decodedAt,done-f.receivedAt);
+            }catch(Exception e){if(ready&&slot.current(f.epoch))listener.failed("แสดงภาพไม่สำเร็จ · "+e.getMessage());}
+        }}finally{queued.set(false);if(!closed&&slot.hasFrame())schedule();}
+    }};
+    private void analyze(Bitmap source,long now){
+        // Histogram alone is <=5 Hz; enabled peaking follows each decoded frame. USB remains independent.
+        if(!peaking&&analysisValid&&analyzedRevision==overlayRevision&&analysisAt>=0&&now-analysisAt<200)return;
+        if(pixels==null){pixels=new int[320*240];luma=new int[320*240];marks=new int[320*240];}
+        float ratio=Math.min(320f/source.getWidth(),240f/source.getHeight());int w=Math.max(1,Math.round(source.getWidth()*ratio)),h=Math.max(1,Math.round(source.getHeight()*ratio));
+        if(sample==null||sample.getWidth()!=w||sample.getHeight()!=h){
+            if(sample!=null)sample.recycle();if(mask!=null)mask.recycle();sample=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);mask=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);sampleCanvas=new Canvas(sample);
+        }
+        sampleRect.set(0,0,w,h);sampleCanvas.drawBitmap(source,null,sampleRect,paint);sample.getPixels(pixels,0,w,0,0,w,h);
+        MonitorAnalysis.compute(pixels,w,h,peaking,luma,bins,marks);
+        if(peaking)mask.setPixels(marks,0,w,0,0,w,h);
+        analysisAt=now;analyzedRevision=overlayRevision;analysisValid=true;
+    }
+    private void drawHistogram(Canvas c){
+        float right=c.getWidth()-14,top=48,width=Math.min(160,c.getWidth()/4f),height=62;
+        paint.setColor(0xc0081016);c.drawRect(right-width-5,top-14,right+5,top+height+4,paint);
+        paint.setColor(Color.WHITE);paint.setTextSize(11);c.drawText("Histogram · JPEG",right-width,top-3,paint);
+        int max=1;for(int b:bins)max=Math.max(max,b);lines.setColor(0xffd5e9df);lines.setStrokeWidth(Math.max(1,width/128));
+        for(int i=0;i<128;i++){float x=right-width+i*width/128;c.drawLine(x,top+height,x,top+height-bins[i]*height/max,lines);}
+        paint.setColor(Color.WHITE);
+    }
+    private void blank(){if(!ready)return;Canvas c=null;try{c=getHolder().lockHardwareCanvas();if(c!=null)c.drawColor(Color.BLACK);}catch(Exception ignored){}finally{if(c!=null)try{getHolder().unlockCanvasAndPost(c);}catch(Exception ignored){}}}
+    public void surfaceCreated(SurfaceHolder holder){ready=true;clear();}
+    public void surfaceChanged(SurfaceHolder holder,int format,int width,int height){}
+    public void surfaceDestroyed(SurfaceHolder holder){ready=false;clear();}
+    public synchronized void close(){if(closed)return;closed=true;accepting=false;slot.clear();renderer.execute(new Runnable(){public void run(){if(bitmap!=null)bitmap.recycle();if(sample!=null)sample.recycle();if(mask!=null)mask.recycle();}});renderer.shutdown();}
+}

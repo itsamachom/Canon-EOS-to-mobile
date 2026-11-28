@@ -50,10 +50,6 @@ public final class Ptp {
         Rejected(int c){super(c==0x2019?"กล้องไม่ว่าง รอแล้วลองใหม่":String.format(Locale.US,"กล้องตอบกลับ PTP 0x%04X",c));code=c;}
     }
     public synchronized Reply call(int op,int...args)throws IOException{return transfer(op,null,8*1024*1024,args);}
-    public synchronized void releaseSingle()throws IOException{
-        try{call(0x9128,1,0).requireOK();call(0x9128,2,0).requireOK();}
-        finally{try{call(0x9129,2).requireOK();}finally{call(0x9129,1).requireOK();}}
-    }
     public synchronized Reply transfer(int op,OutputStream sink,long limit,int...args)throws IOException{
         return exchange(op,sink,limit,null,args);
     }
@@ -106,17 +102,6 @@ public final class Ptp {
     public static Device device(byte[] b)throws IOException{
         Reader r=new Reader(b);r.word();r.dword();r.word();r.string();r.word();Device d=new Device();
         for(int op:r.words())d.operations.add(op);r.words();r.words();r.words();r.words();d.manufacturer=r.string();d.model=r.string();d.version=r.string();r.string();return d;
-    }
-    public static int[] handles(byte[] b)throws IOException{
-        long n=u32(b,0);if(n>1000000||n!=(b.length-4)/4||(b.length-4)%4!=0)throw new IOException("รายการไฟล์ไม่ถูกต้อง");
-        int[] out=new int[(int)n];for(int i=0;i<n;i++)out[i]=(int)u32(b,4+i*4);return out;
-    }
-    public static final class Photo{public int handle;public long size;public String name;}
-    public static Photo photo(int handle,byte[] b)throws IOException{
-        if(b.length<53||u16(b,4)!=0x3801)return null;
-        Reader r=new Reader(b);r.pos=52;Photo p=new Photo();p.handle=handle;p.size=u32(b,8);p.name=r.string();
-        if(p.size==0||p.size>64*1024*1024||!(p.name.toLowerCase(Locale.US).endsWith(".jpg")||p.name.toLowerCase(Locale.US).endsWith(".jpeg")))return null;
-        p.name=p.name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]","_");return p;
     }
     public static Map<Integer,Long> properties(byte[] b)throws IOException{
         Map<Integer,Long> values=new HashMap<Integer,Long>();int p=0;

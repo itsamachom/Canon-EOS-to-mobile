@@ -10,7 +10,7 @@ rm -rf "$OUT/classes" "$OUT/dex"
 mkdir -p "$OUT/classes" "$OUT/dex"
 rm -f "$OUT/resources.zip" "$OUT/unsigned.apk" "$OUT/aligned.apk"
 "$BUILD_TOOLS/aapt2" compile --dir app/src/main/res -o "$OUT/resources.zip"
-"$BUILD_TOOLS/aapt2" link -o "$OUT/unsigned.apk" --manifest app/src/main/AndroidManifest.xml -I "$SDK_PLATFORM/android.jar" -A app/src/main/assets "$OUT/resources.zip"
+"$BUILD_TOOLS/aapt2" link -o "$OUT/unsigned.apk" --manifest app/src/main/AndroidManifest.xml -I "$SDK_PLATFORM/android.jar" "$OUT/resources.zip"
 mapfile -t sources < <(find app/src/main/java -name '*.java' | sort)
 java -jar "$ECJ_JAR" -1.8 -bootclasspath "$SDK_PLATFORM/android.jar" -encoding UTF-8 -d "$OUT/classes" "${sources[@]}"
 mapfile -t classes < <(find "$OUT/classes" -name '*.class' | sort)
@@ -25,6 +25,6 @@ PY
 if [[ ! -f "$OUT/prototype.keystore" ]]; then
   keytool -genkeypair -keystore "$OUT/prototype.keystore" -storepass android -keypass android -alias prototype -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=600D Companion Prototype' >/dev/null 2>&1
 fi
-"$BUILD_TOOLS/apksigner" sign --ks "$OUT/prototype.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias prototype --out "$OUT/600D-Companion-0.4.0-prototype.apk" "$OUT/aligned.apk"
-"$BUILD_TOOLS/apksigner" verify --verbose "$OUT/600D-Companion-0.4.0-prototype.apk"
-"$BUILD_TOOLS/aapt2" dump badging "$OUT/600D-Companion-0.4.0-prototype.apk" | head -6
+"$BUILD_TOOLS/apksigner" sign --ks "$OUT/prototype.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias prototype --out "$OUT/600D-Companion-0.5.0-prototype.apk" "$OUT/aligned.apk"
+"$BUILD_TOOLS/apksigner" verify --verbose "$OUT/600D-Companion-0.5.0-prototype.apk"
+"$BUILD_TOOLS/aapt2" dump badging "$OUT/600D-Companion-0.5.0-prototype.apk" | head -6

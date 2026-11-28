@@ -8,90 +8,34 @@ public final class EosCamera {
     public interface Clock{long now();void pause(long ms)throws IOException;}
     public static final class Notice extends IOException{private static final long serialVersionUID=1L;public Notice(String s){super(s);}}
     public final Map<Integer,Long> properties=new HashMap<Integer,Long>();
-    public final Map<Integer,List<Long>> available=new HashMap<Integer,List<Long>>();
     public final Set<Integer> operations;
-    private final Port port;private final Clock clock;
-    public int status=-1,objectsAdded,lastFrameType;
+    private final Port port;
+    public int status=-1,lastFrameType;
     public boolean live,changedMode,changedOutput;
     private Long oldMode,oldOutput;
-    public EosCamera(Port port,Clock clock,Set<Integer> operations){this.port=port;this.clock=clock;this.operations=operations;}
+    public EosCamera(Port port,Clock clock,Set<Integer> operations){this.port=port;this.operations=operations;}
     public Ptp.Reply call(int op,int...args)throws IOException{Ptp.Reply r=port.call(op,args);r.requireOK();return r;}
     private void set(int property,long value)throws IOException{Ptp.Reply r=port.set(property,value);r.requireOK();properties.put(property,value);}
-    public boolean canCapture(){return operations.contains(0x9128)&&operations.contains(0x9129)&&operations.contains(0x9116);}
     public boolean canLive(){return operations.contains(0x9153)&&operations.contains(0x9110)&&operations.contains(0x9116);}
     public void poll()throws IOException{if(operations.contains(0x9116))events(call(0x9116).data);}
     public void events(byte[] bytes)throws IOException{
         properties.putAll(Ptp.properties(bytes));
         for(int p=0;p<bytes.length;){int n=(int)Ptp.u32(bytes,p);long type=Ptp.u32(bytes,p+4);
             if(type==0xc18b){if(n<12)throw new IOException("EOS camera status สั้นเกินไป");status=(int)Ptp.u32(bytes,p+8);}
-            if(type==0xc181||type==0xc1a7){if(n<12)throw new IOException("EOS object event สั้นเกินไป");objectsAdded++;}
-            if(type==0xc18a){
-                if(n<20)throw new IOException("EOS option list header ขาดหาย");int property=(int)Ptp.u32(bytes,p+8);
-                if(ExposureValues.supported(property))available.remove(property);
-                if(ExposureValues.supported(property)&&Ptp.u32(bytes,p+12)==3){
-                    long count=Ptp.u32(bytes,p+16);if(count>1024||count>(n-20)/4)throw new IOException("EOS option list length ไม่ถูกต้อง");
-                    List<Long> values=new ArrayList<Long>();for(int i=0;i<count;i++){
-                        long v=property==0xd104?(bytes[p+20+i*4]&255L):(long)Ptp.u16(bytes,p+20+i*4);
-                        if(ExposureValues.label(property,v)!=null&&!values.contains(v))values.add(v);
-                    }available.put(property,values);
-                }
-            }
             p+=n;
         }
     }
-    public boolean capture()throws IOException{
-        if(!canCapture())throw new Notice("กล้องไม่ประกาศรองรับ remote shutter");
-        poll();long beforeReady=clock.now();
-        while(status==1&&clock.now()-beforeReady<8000){clock.pause(150);poll();}
-        if(status==1)throw new Notice("กล้องยังไม่พร้อม กำลังบันทึกหรือประมวลผล รอแล้วกดใหม่");
-        String reason=CameraRules.captureBlock(properties);if(reason!=null)throw new Notice(reason);
-        int before=objectsAdded;IOException error=null;boolean half=false,full=false;
-        try{
-            half=true;call(0x9128,1,0);poll();before=objectsAdded; // Exclude older queued files before full press.
-            full=true;call(0x9128,2,0);
-        }catch(IOException e){error=e;}
-        finally{
-            if(full)try{call(0x9129,2);poll();}catch(IOException e){if(error==null)error=e;else error.addSuppressed(e);}
-            if(half)try{call(0x9129,1);poll();}catch(IOException e){if(error==null)error=e;else error.addSuppressed(e);}
-        }
-        if(error!=null)throw error; // Never retry a shutter command automatically.
-        long settled=clock.now();
-        while(clock.now()-settled<35000){
-            poll();if(objectsAdded>before&&status!=1)return true;
-            if(status!=1&&clock.now()-settled>=600)return objectsAdded>before;
-            clock.pause(150);
-        }
-        throw new Notice("กล้องรับชัตเตอร์แล้ว แต่ยังรายงานไม่พร้อม อย่ากดซ้ำทันที ตรวจภาพและสถานะบนกล้อง");
-    }
     public void requestLiveProperties()throws IOException{
-        poll();if(operations.contains(0x9127))for(int code:new int[]{0xd1b0,0xd1b1,0xd1b8}){
+        poll();if(operations.contains(0x9127))for(int code:new int[]{0xd105,0xd1b0,0xd1b1,0xd1b8}){
             if(!properties.containsKey(code)){Ptp.Reply r=port.call(0x9127,code);if(r.code==Ptp.OK)poll();}
         }
     }
     public boolean recording(){Long r=properties.get(0xd1b8);return r!=null&&(r==3||r==4);}
-    public String settingBlock(int property){
-        if(!ExposureValues.supported(property))return "การตั้งค่านี้ยังไม่รองรับ";
-        if(!operations.contains(0x9110))return "กล้องไม่ประกาศรองรับการเปลี่ยนค่า";
-        if(recording()||status==1)return "รอให้กล้องหยุดบันทึกหรือประมวลผลก่อน";
-        Long mode=properties.get(0xd105);if(mode==null||mode<0||mode>3)return "ปรับค่าใน P / Tv / Av / M หมุนโหมดที่ตัวกล้อง";
-        if(property==0xd101&&mode!=2&&mode!=3)return "รูรับแสงปรับได้ใน Av / M";
-        if(property==0xd102&&mode!=1&&mode!=3)return "ชัตเตอร์ปรับได้ใน Tv / M";
-        if(property==0xd104&&mode==3)return "ชดเชย EV ใช้ใน P / Tv / Av";
-        if(!properties.containsKey(property)||!available.containsKey(property)||available.get(property).size()<2)return "กล้องยังไม่ส่งตัวเลือกที่ปรับได้ ลองอ่านค่าใหม่";
-        return null;
-    }
-    public boolean changeSetting(int property,long value)throws IOException{
-        poll();String reason=settingBlock(property);if(reason!=null)throw new Notice(reason);
-        if(ExposureValues.label(property,value)==null||!available.get(property).contains(value))throw new Notice("ค่านี้ไม่อยู่ในตัวเลือกปัจจุบันของกล้อง");
-        if(Long.valueOf(value).equals(properties.get(property)))return true;
-        // An accepted write is not a confirmed value. Only events update this cache.
-        Ptp.Reply result=port.set(property,value);result.requireOK();
-        if(operations.contains(0x9127)){Ptp.Reply request=port.call(0x9127,property);if(request.code==Ptp.OK)poll();}
-        for(int i=0;i<4;i++){poll();if(Long.valueOf(value).equals(properties.get(property)))return true;if(i<3)clock.pause(100);}
-        return false;
-    }
+    public boolean movie(){return Long.valueOf(20).equals(properties.get(0xd105));}
     public void startLive()throws IOException{
+        if(!movie())throw new Notice("รอเฉพาะโหมดวิดีโอ · หมุนกล้องไป Movie");
         if(live)return;if(!canLive())throw new Notice("กล้องไม่ประกาศรองรับ USB Live View");requestLiveProperties();
+        if(!movie())throw new Notice("รอเฉพาะโหมดวิดีโอ · หมุนกล้องไป Movie");
         oldMode=properties.get(0xd1b1);oldOutput=properties.get(0xd1b0);
         if(oldMode==null||oldOutput==null)throw new Notice("ยังอ่านสถานะ Live View ไม่ได้ เปิด Live View บนกล้องแล้วลองใหม่");
         try{
@@ -112,9 +56,12 @@ public final class EosCamera {
         if(error==null&&changedMode&&Long.valueOf(0).equals(properties.get(0xd1b8))&&!Long.valueOf(20).equals(properties.get(0xd105)))try{
             if(Long.valueOf(1).equals(properties.get(0xd1b1)))set(0xd1b1,oldMode);changedMode=false;
         }catch(IOException e){error=e;}
+        // Relinquish unsafe deferred mode restoration rather than changing a later user session.
+        if(error==null)changedMode=false;
         if(error!=null)throw error;
     }
     public byte[] frame()throws IOException{
+        if(!live||!movie())return null;
         Ptp.Reply r=port.call(0x9153,0x00200000,0,0);
         if(r.code==0x2019||r.code==0xa102)return null;r.requireOK();
         byte[] b=r.data;
