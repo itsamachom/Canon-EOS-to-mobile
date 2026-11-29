@@ -29,9 +29,21 @@ public final class MonitorUiTest {
             else if(Math.max(g.left-8,h-g.bottom-8)>=48)throw new AssertionError("missed unused corner");checks++;
             for(float cx:new float[]{0,.5f,1})for(float cy:new float[]{0,.5f,1})for(int z:new int[]{2,4}){float[] crop=FocusInset.crop(cx,cy,48,g.right-g.left,g.bottom-g.top,z);if(crop[0]<0||crop[1]<0||crop[2]>1.00001||crop[3]>1.00001||Math.abs((crop[2]-crop[0])*(g.right-g.left)-(crop[3]-crop[1])*(g.bottom-g.top))>.001)throw new AssertionError("focus crop bounds/corrected geometry");checks++;}
         }
-        for(int[] ratio:new int[][]{{16,9},{4,3},{3,2},{21,9}})for(int area:new int[]{5,10,20,30})for(float x:new float[]{0,.5f,1})for(float y:new float[]{0,.5f,1}){
-            float[] crop=FocusInset.areaCrop(x,y,ratio[0]*100,ratio[1]*100,area);float sw=crop[2]-crop[0],sh=crop[3]-crop[1];
-            if(crop[0]<-.00001||crop[1]<-.00001||crop[2]>1.00001||crop[3]>1.00001||Math.abs(sw*sh-area/100f)>.00001||Math.abs(sw*ratio[0]-sh*ratio[1])>.00001)throw new AssertionError("focus area percentage/bounds/aspect");checks++;
+        for(int[] size:new int[][]{{640,360,1},{844,390,1},{1520,720,2},{1920,1080,3},{1520,720,3},{568,320,1}})for(int[] ratio:new int[][]{{16,9},{4,3},{3,2},{21,9}})for(int stretch:new int[]{75,100,125,150})for(int flags=0;flags<4;flags++){
+            int w=size[0],h=size[1];MonitorLayout layout=new MonitorLayout(w,h,ratio[0]*100,ratio[1]*stretch,size[2],(flags&1)!=0,(flags&2)!=0);
+            int[][] boxes={layout.video,layout.leftTools,layout.rightTools,layout.scope,layout.inset};
+            for(int n=0;n<boxes.length;n++){int[] box=boxes[n];if(box==null)continue;if(box[0]<0||box[1]<0||box[2]>w||box[3]>h||box[2]<=box[0]||box[3]<=box[1])throw new AssertionError("fixed layout bounds");checks++;
+                for(int m=n+1;m<boxes.length;m++){if(MonitorLayout.intersects(box,boxes[m]))throw new AssertionError("picture, controls, graph, inset must never overlap");checks++;}}
+            if(layout.rightTools[3]>h||layout.leftTools[3]-layout.leftTools[1]>168*size[2])throw new AssertionError("compact docks");checks++;
+            if(layout.inset!=null)for(int z:new int[]{2,4})for(float x:new float[]{0,.5f,1})for(float y:new float[]{0,.5f,1}){
+                int side=layout.inset[2]-layout.inset[0],vw=layout.video[2]-layout.video[0],vh=layout.video[3]-layout.video[1];float[] crop=FocusInset.crop(x,y,side,vw,vh,z);
+                if(crop[0]<-.00001||crop[1]<-.00001||crop[2]>1.00001||crop[3]>1.00001||Math.abs(side/((crop[2]-crop[0])*vw)-z)>.001||Math.abs(side/((crop[3]-crop[1])*vh)-z)>.001)throw new AssertionError("inset must magnify the main display by exactly 2x/4x");checks++;
+            }
+        }
+        // Auxiliary views stay in fixed slots even across an asynchronous A/B transition.
+        for(int[] size:new int[][]{{1520,720,2},{1920,1080,3},{1520,720,3}})for(int[] a:new int[][]{{16,9},{4,3},{3,2}})for(int[] b:new int[][]{{16,9},{4,3},{3,2}}){
+            MonitorLayout before=new MonitorLayout(size[0],size[1],a[0],a[1],size[2],true,true),after=new MonitorLayout(size[0],size[1],b[0],b[1],size[2],true,true);
+            if(MonitorLayout.intersects(before.video,after.scope)||MonitorLayout.intersects(after.video,before.scope)||MonitorLayout.intersects(before.inset,after.scope)||MonitorLayout.intersects(after.inset,before.scope))throw new AssertionError("transition may not mix auxiliary slots with previous video/inset");checks++;
         }
         System.out.println("PASS: "+checks+" HDMI layout assertions (pure geometry, not Android screenshots)");
     }

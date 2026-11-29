@@ -12,13 +12,4 @@ public final class FocusInset {
         float sw=Math.min(1,side/Math.max(1,pictureW)/zoom),sh=Math.min(1,side/Math.max(1,pictureH)/zoom);
         cx=Math.max(sw/2,Math.min(1-sw/2,cx));cy=Math.max(sh/2,Math.min(1-sh/2,cy));return new float[]{cx-sw/2,cy-sh/2,cx+sw/2,cy+sh/2};
     }
-    /** A square on the corrected display, covering percent of the complete frame area. */
-    public static float[] areaCrop(float cx,float cy,float pictureW,float pictureH,int percent){
-        float ratio=Math.max(1,pictureW)/Math.max(1,pictureH),area=Math.max(1,Math.min(100,percent))/100f;
-        area=Math.min(area,Math.min(ratio,1/ratio));
-        float sw=(float)Math.sqrt(area/ratio),sh=(float)Math.sqrt(area*ratio);
-        cx=Math.max(sw/2,Math.min(1-sw/2,cx));cy=Math.max(sh/2,Math.min(1-sh/2,cy));
-        return new float[]{cx-sw/2,cy-sh/2,cx+sw/2,cy+sh/2};
-    }
-
 }
