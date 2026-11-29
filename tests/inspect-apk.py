@@ -3,7 +3,7 @@
 import hashlib,json,os,pathlib,re,struct,subprocess,sys,zipfile
 root=pathlib.Path(__file__).resolve().parents[1]
 chain=pathlib.Path(os.environ.get('TOOLCHAIN',root/'build/toolchain'))/'android-15'
-apk=root/'build/600D-Companion-0.10.0-prototype.apk'
+apk=root/'build/600D-Companion-0.11.0-prototype.apk'
 with zipfile.ZipFile(apk) as z:
     assert z.testzip() is None
     assert not any(n.startswith('assets/') for n in z.namelist()),'No web/gallery assets in native monitor'
@@ -29,22 +29,23 @@ with zipfile.ZipFile(apk) as z:
         p+=1;end=data.index(0,p)
         return data[p:end].decode('utf-8',errors='replace')
     strings={string_at(struct.unpack_from('<I',data,offset+i*4)[0]) for i in range(count)}
-    for name in ['MainActivity','VideoSurface','FrameSlot','JpegBounds','MonitorAnalysis','MonitorScreen','MonitorGeometry','MonitorIcon','MonitorHistogram','FocusPeaking','UvcCapture','UvcDescriptors','UvcNegotiation','UvcNative','Yuy2','Mjpeg','HdmiAspect','HdmiSignalGuard','UvcFrameFormat','UvcRecovery','UvcControls','UsbBytes']:
+    for name in ['MainActivity','VideoSurface','FrameSlot','JpegBounds','MonitorAnalysis','MonitorScreen','MonitorGeometry','MonitorIcon','MonitorHistogram','FocusPeaking','UvcCapture','UvcDescriptors','UvcNegotiation','UvcNative','Yuy2','Mjpeg','HdmiAspect','HdmiSignalGuard','UvcFrameFormat','UvcRecovery','UvcControls','UsbBytes','PreviewTools']:
         assert 'Lart/photoui/companion/'+name+';' in strings,name
     for forbidden in ['Ptp','EosCamera','EosSessionCleanup','PhotoWorkflow','PreviewMonitor','PreviewCodec','ExposureReadout','CameraModes','CameraFields','RecSample','AppMedia','ExposureValues']:
         assert not any(v.startswith('Lart/photoui/companion/'+forbidden+';') or v.startswith('Lart/photoui/companion/'+forbidden+'$') for v in strings),'Legacy camera code in APK: '+forbidden
     for forbidden in ['Landroid/webkit/WebView;','Landroid/webkit/JavascriptInterface;','Lorg/json/JSONObject;','Landroid/media/MediaRecorder;','Landroid/hardware/camera2/CameraManager;']:
         assert forbidden not in strings,forbidden
 assert 'HH:mm' not in strings,'Phone clock removed from the APK'
-assert 'HDMI Video Monitor' in strings
+assert any(v.startswith('HDMI Video Monitor') for v in strings),'Diagnostic version label missing'
 assert 'sourceMode' not in strings and 'returnedToCamera' not in strings,'No old source/remote preferences used'
 filter_xml=subprocess.check_output([str(chain/'aapt2'),'dump','xmltree','--file','res/xml/device_filter.xml',str(apk)],text=True)
 assert filter_xml.count('E: usb-device')==1 and 'class' in filter_xml and '=14' in filter_xml,'UVC-only attach filter'
 assert 'vendor-id' not in filter_xml and 'product-id' not in filter_xml
 manifest=subprocess.check_output([str(chain/'aapt2'),'dump','xmltree','--file','AndroidManifest.xml',str(apk)],text=True)
+assert 'HDMI Video Monitor' in manifest,'Launcher label'
 assert 'screenOrientation(0x0101001e)=0' in manifest
-assert 'versionCode(0x0101021b)=14' in manifest
-assert '0.10.0-prototype' in manifest
+assert 'versionCode(0x0101021b)=15' in manifest
+assert '0.11.0-prototype' in manifest
 assert 'android.permission.CAMERA' in manifest
 assert manifest.count('E: uses-permission')==1,'Only CAMERA permission; no network/storage/audio permission'
 assert 'android.hardware.camera' in manifest and 'extractNativeLibs' in manifest
@@ -54,6 +55,6 @@ def cert(file):
 baseline=root/'downloads/0.4.0/600D-Companion-0.4.0-prototype.apk'
 same_signer=cert(apk)==cert(baseline) if baseline.exists() else None
 if '--require-signer-match' in sys.argv:assert same_signer,'Release signer must match public 0.4.0'
-result={'passed':True,'version':'0.10.0','apk_sha256':hashlib.sha256(apk.read_bytes()).hexdigest(),'native_pipeline_present':True,'uvc_only':True,'native_transport_matches_0_9_1':native_unchanged,'legacy_camera_classes_absent':True,'uvc_only_attach_filter':True,'webview_and_gallery_absent':True,'landscape_manifest':True,'phone_clock_format_absent':True,'rail_layout_classes_present':True,'same_signer_as_0_4_0':same_signer,'uvc_native_abis':list(expected),'elf_16k_page_compatible':True,'camera_permission_only':True,'android_runtime_tested':False,'hardware_fps_tested':False}
+result={'passed':True,'version':'0.11.0','apk_sha256':hashlib.sha256(apk.read_bytes()).hexdigest(),'native_pipeline_present':True,'uvc_only':True,'native_transport_matches_0_9_1':native_unchanged,'legacy_camera_classes_absent':True,'uvc_only_attach_filter':True,'webview_and_gallery_absent':True,'landscape_manifest':True,'phone_clock_format_absent':True,'rail_layout_classes_present':True,'same_signer_as_0_4_0':same_signer,'uvc_native_abis':list(expected),'elf_16k_page_compatible':True,'camera_permission_only':True,'android_runtime_tested':False,'hardware_fps_tested':False}
 (root/'build/apk-tests.json').write_text(json.dumps(result,indent=2)+'\n')
 print('PASS: APK structure, UVC-only pipeline, Canon PTP/camera code absent, UVC ABIs/ELF alignment, landscape, version and signing continuity (not Android runtime)')

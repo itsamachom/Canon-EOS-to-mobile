@@ -7,6 +7,15 @@ public final class MonitorUiTest {
             if(Math.abs((g.right-g.left)*ratio[1]-(g.bottom-g.top)*ratio[0])>ratio[0])throw new AssertionError("source aspect");checks++;
             if(g.footerTop!=h)throw new AssertionError("no footer");checks++;
         }
+        for(int zoom:new int[]{1,2,4})for(float x:new float[]{-1,0,.5f,1,2})for(float y:new float[]{-1,0,.5f,1,2}){
+            float[] r=PreviewTools.region(zoom,x,y);if(r[0]<0||r[1]<0||r[2]>1||r[3]>1||Math.abs(r[2]-r[0]-1f/zoom)>.00001f)throw new AssertionError("zoom bounded");checks++;
+            if(zoom==1&&(r[0]!=0||r[1]!=0||r[2]!=1||r[3]!=1))throw new AssertionError("1x includes entire frame");checks++;
+        }
+        // Standby/REC-like same-size frames, corrected height: fit all four corners with no crop.
+        for(int stretch:new int[]{75,100,125,150})for(int[] ratio:new int[][]{{16,9},{4,3},{3,2}}){
+            int aw=ratio[0]*100,ah=ratio[1]*stretch;MonitorGeometry g=new MonitorGeometry(1520,720,208,116,0,aw,ah);
+            if(g.left<208||g.right>1404||g.top<0||g.bottom>720||Math.abs((g.right-g.left)/(double)(g.bottom-g.top)-aw/(double)ah)>.02)throw new AssertionError("corrected fit bounds");checks++;
+        }
         System.out.println("PASS: "+checks+" HDMI layout assertions (pure geometry, not Android screenshots)");
     }
 }

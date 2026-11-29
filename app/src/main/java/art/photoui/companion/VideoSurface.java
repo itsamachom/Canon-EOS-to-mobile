@@ -16,9 +16,12 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     private int[] videoRgb; private Bitmap bitmap;private final BitmapFactory.Options options=new BitmapFactory.Options();
     private final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG),lines=new Paint();
     private final RectF destination=new RectF();
-    private volatile int[] histogramSnapshot;
-    private volatile int hdmiAspect,hdmiRevision;private volatile boolean guardBars;private int signalRevision=-1,lastWidth,lastHeight;private boolean signalAnnounced;private final HdmiSignalGuard signalGuard=new HdmiSignalGuard();private int[] signalRows;
-    private volatile boolean peaking,histogram;private volatile int peakSize=2,peakDensity=10,grid;private final Paint peakPaint=new Paint();
+    private volatile int[] histogramSnapshot,waveSnapshot;
+    private volatile boolean zebra,waveform;private volatile int zebraLevel=95,zoom=1;private volatile float zoomX=.5f,zoomY=.5f;private final Rect sourceRect=new Rect(),overlayRect=new Rect();
+    private float touchX,touchY;private volatile float pictureLeft,pictureTop,pictureWidth=1,pictureHeight=1;
+    private final int[] waveCells=new int[PreviewTools.WAVE_W*PreviewTools.WAVE_H];private long scopeAt=-1;
+    private volatile int hdmiAspect,hdmiRevision,stretch=100;private volatile boolean guardBars;private int signalRevision=-1,lastWidth,lastHeight;private boolean signalAnnounced;private final HdmiSignalGuard signalGuard=new HdmiSignalGuard();private int[] signalRows;
+    private volatile boolean peaking,histogram;private volatile int peakSize=1,peakDensity=10,grid;private final Paint peakPaint=new Paint();
     private final FocusPeaking detector=new FocusPeaking();private volatile boolean filterStrongEdges=true;
     private int[] pixels,luma;private final int[] bins=new int[128];private final Rect sampleRect=new Rect();
     private Bitmap sample,mask;private Canvas sampleCanvas;private int[] marks;
@@ -28,8 +31,15 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
         options.inMutable=true;options.inPreferredConfig=Bitmap.Config.RGB_565;
         lines.setStrokeWidth(1);lines.setColor(Color.rgb(255,85,55));
     }
-    public void hdmiOptions(int aspect,boolean guard){hdmiAspect=HdmiAspect.choice(aspect);guardBars=guard;hdmiRevision++;}
+    public void hdmiOptions(int aspect,boolean guard,int height){hdmiAspect=HdmiAspect.choice(aspect);if(guardBars!=guard)hdmiRevision++;guardBars=guard;stretch=Math.max(75,Math.min(150,height));}
     public int[] histogramData(){return histogramSnapshot;}
+    public int[] waveformData(){return waveSnapshot;}
+    public void tools(boolean stripes,int level,boolean wave,int magnification){zebra=stripes;zebraLevel=level;waveform=wave;zoom=magnification==2||magnification==4?magnification:1;overlayRevision++;}
+    @Override public boolean onTouchEvent(MotionEvent event){
+        if(zoom==1)return false;float x=(event.getX()-pictureLeft)/Math.max(1,pictureWidth),y=(event.getY()-pictureTop)/Math.max(1,pictureHeight);
+        if(event.getActionMasked()==MotionEvent.ACTION_DOWN){float[] r=PreviewTools.region(zoom,zoomX,zoomY);zoomX=r[0]+Math.max(0,Math.min(1,x))/zoom;zoomY=r[1]+Math.max(0,Math.min(1,y))/zoom;touchX=x;touchY=y;return true;}
+        if(event.getActionMasked()==MotionEvent.ACTION_MOVE){float[] r=PreviewTools.region(zoom,zoomX,zoomY);zoomX=(r[0]+r[2])/2-(x-touchX)/zoom;zoomY=(r[1]+r[3])/2-(y-touchY)/zoom;touchX=x;touchY=y;return true;}return true;
+    }
     public void overlays(boolean peak,boolean hist){peaking=peak;histogram=hist;overlayRevision++;}
     public void filterStrongEdges(boolean value){filterStrongEdges=value;overlayRevision++;}
     public void displayOptions(int size,int density,int gridMode){peakSize=Math.max(1,Math.min(3,size));peakDensity=Math.max(5,Math.min(30,density));grid=Math.max(0,Math.min(2,gridMode));overlayRevision++;}
@@ -39,7 +49,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
         if(!ready||closed)return;if(slot.offer(data,at,token,encoding,w,h)){accepting=true;schedule();}
     }
     public synchronized void clear(){slot.clearFrames();resetDisplay();}
-    private void resetDisplay(){overlayRevision++;histogramSnapshot=null;accepting=false;if(!closed)try{renderer.execute(new Runnable(){public void run(){analysisValid=false;lastWidth=lastHeight=0;signalGuard.reset();signalAnnounced=false;if(!accepting)blank();}});}catch(RejectedExecutionException ignored){}}
+    private void resetDisplay(){overlayRevision++;histogramSnapshot=null;waveSnapshot=null;zoomX=zoomY=.5f;accepting=false;if(!closed)try{renderer.execute(new Runnable(){public void run(){analysisValid=false;lastWidth=lastHeight=0;signalGuard.reset();signalAnnounced=false;if(!accepting)blank();}});}catch(RejectedExecutionException ignored){}}
     private void schedule(){if(!closed&&queued.compareAndSet(false,true))try{renderer.execute(drain);}catch(RejectedExecutionException ignored){queued.set(false);}}
     private final Runnable drain=new Runnable(){public void run(){
         try{FrameSlot.Frame f;while(!closed&&(f=slot.take())!=null){
@@ -63,20 +73,24 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
                 long decodedAt=SystemClock.elapsedRealtime();
                 if(signalRevision!=hdmiRevision){signalRevision=hdmiRevision;signalGuard.reset();signalAnnounced=false;}
                 if(f.width>0&&guardBars){int sw=bitmap.getWidth(),sh=bitmap.getHeight();if(signalRows==null||signalRows.length<sw*3)signalRows=new int[sw*3];for(int row=0;row<3;row++)bitmap.getPixels(signalRows,row*sw,sw,0,sh*(row*3+2)/10,sw,1);
-                    if(!signalGuard.present(HdmiSignalGuard.bars(signalRows,sw))){analysisValid=false;histogramSnapshot=null;if(!signalAnnounced&&slot.current(f.epoch)){blank();listener.failed(f.source,"พบลายแถบสีในภาพ Capture\nพักการแสดงภาพ · ตรวจสัญญาณ HDMI");signalAnnounced=true;}continue;}signalAnnounced=false;
+                    if(!signalGuard.present(HdmiSignalGuard.bars(signalRows,sw))){analysisValid=false;histogramSnapshot=null;waveSnapshot=null;if(!signalAnnounced&&slot.current(f.epoch)){blank();listener.failed(f.source,"พบลายแถบสีในภาพ Capture\nพักการแสดงภาพ · ตรวจสัญญาณ HDMI");signalAnnounced=true;}continue;}signalAnnounced=false;
                 }
                 if(f.width>0&&slot.current(f.epoch)&&(lastWidth!=size[0]||lastHeight!=size[1])){lastWidth=size[0];lastHeight=size[1];listener.dimensions(f.source,size[0],size[1]);}
                 if(!ready||!slot.current(f.epoch))continue;
-                if(peaking||histogram)analyze(bitmap,decodedAt);else analysisValid=false;
+                if(peaking||histogram||zebra||waveform)analyze(bitmap,decodedAt);else analysisValid=false;
                 if(!ready||!slot.current(f.epoch))continue;
                 Canvas c=null;try{
                     c=getHolder().lockHardwareCanvas();if(c==null)continue;
                     // Check again after waiting for the display's surface buffer.
                     if(!ready||!slot.current(f.epoch)){c.drawColor(Color.BLACK);continue;}
-                    c.drawColor(Color.BLACK);int displayW=f.width>0?HdmiAspect.width(hdmiAspect,bitmap.getWidth()):bitmap.getWidth(),displayH=f.width>0?HdmiAspect.height(hdmiAspect,bitmap.getHeight()):bitmap.getHeight();float scale=Math.min(c.getWidth()/(float)displayW,c.getHeight()/(float)displayH);
+                    c.drawColor(Color.BLACK);int displayW=f.width>0?HdmiAspect.width(hdmiAspect,bitmap.getWidth())*100:bitmap.getWidth()*100,displayH=f.width>0?HdmiAspect.height(hdmiAspect,bitmap.getHeight())*stretch:bitmap.getHeight()*100;float scale=Math.min(c.getWidth()/(float)displayW,c.getHeight()/(float)displayH);
                     float w=displayW*scale,h=displayH*scale;destination.set((c.getWidth()-w)/2,(c.getHeight()-h)/2,(c.getWidth()+w)/2,(c.getHeight()+h)/2);
-                    c.drawBitmap(bitmap,null,destination,paint);
-                    if(analysisValid&&peaking)c.drawBitmap(mask,null,destination,peakPaint);
+                    float[] region=PreviewTools.region(zoom,zoomX,zoomY);
+                    sourceRect.set(Math.round(region[0]*bitmap.getWidth()),Math.round(region[1]*bitmap.getHeight()),Math.round(region[2]*bitmap.getWidth()),Math.round(region[3]*bitmap.getHeight()));
+                    pictureLeft=destination.left;pictureTop=destination.top;pictureWidth=destination.width();pictureHeight=destination.height();c.drawBitmap(bitmap,sourceRect,destination,paint);
+                    if(analysisValid&&(peaking||zebra)){overlayRect.set(Math.round(region[0]*mask.getWidth()),Math.round(region[1]*mask.getHeight()),Math.round(region[2]*mask.getWidth()),Math.round(region[3]*mask.getHeight()));c.drawBitmap(mask,overlayRect,destination,peakPaint);}
+                    if(zoom>1){lines.setStyle(Paint.Style.FILL);lines.setColor(0xfffbd56a);lines.setTextSize(16*getResources().getDisplayMetrics().scaledDensity);c.drawText("ZOOM "+zoom+"× · แตะเลือกจุด",destination.left+8,destination.top+24*getResources().getDisplayMetrics().density,lines);}
+
                     if(grid>0){lines.setColor(0x90ffffff);lines.setStrokeWidth(getResources().getDisplayMetrics().density);int divisions=grid==1?3:4;for(int k=1;k<divisions;k++){float x=destination.left+destination.width()*k/divisions,y=destination.top+destination.height()*k/divisions;c.drawLine(x,destination.top,x,destination.bottom,lines);c.drawLine(destination.left,y,destination.right,y,lines);}}
 
                 }finally{if(c!=null)getHolder().unlockCanvasAndPost(c);}
@@ -87,7 +101,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     }};
     private void analyze(Bitmap source,long now){
         // Histogram alone is <=5 Hz; enabled peaking follows each decoded frame. USB remains independent.
-        if(!peaking&&analysisValid&&analyzedRevision==overlayRevision&&analysisAt>=0&&now-analysisAt<200)return;
+        if(!peaking&&!zebra&&analysisValid&&analyzedRevision==overlayRevision&&analysisAt>=0&&now-analysisAt<200)return;
         if(pixels==null){pixels=new int[720*480];luma=new int[720*480];marks=new int[720*480];}
         float ratio=Math.min(720f/source.getWidth(),480f/source.getHeight());int w=Math.max(1,Math.round(source.getWidth()*ratio)),h=Math.max(1,Math.round(source.getHeight()*ratio));
         if(sample==null||sample.getWidth()!=w||sample.getHeight()!=h){
@@ -95,8 +109,12 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
         }
         if(analyzedRevision!=overlayRevision)detector.reset();
         sampleRect.set(0,0,w,h);sampleCanvas.drawBitmap(source,null,sampleRect,paint);sample.getPixels(pixels,0,w,0,0,w,h);MonitorAnalysis.compute(pixels,w,h,peaking,luma,bins,marks,peakDensity,detector,filterStrongEdges);
-        if(peaking){int radius=peakSize-1;if(radius>0){java.util.Arrays.fill(pixels,0,w*h,0);for(int y=0;y<h-peakSize+1;y++)for(int x=0;x<w-peakSize+1;x++){int pos=y*w+x;if(marks[pos]!=0)for(int dy=0;dy<peakSize;dy++)for(int dx=0;dx<peakSize;dx++)pixels[pos+dy*w+dx]=0xe6ff5030;}mask.setPixels(pixels,0,w,0,0,w,h);}else mask.setPixels(marks,0,w,0,0,w,h);}
-        if(histogram)histogramSnapshot=bins.clone();
+        // Reuse the sample buffer for the combined mask; do not allocate per frame.
+        java.util.Arrays.fill(pixels,0,w*h,0);
+        if(peaking)for(int y=0;y<h;y++)for(int x=0;x<w;x++)if(marks[y*w+x]!=0)for(int dy=0;dy<peakSize&&y+dy<h;dy++)for(int dx=0;dx<peakSize&&x+dx<w;dx++)pixels[(y+dy)*w+x+dx]=0xe6ff5030;
+        if(zebra){int limit=PreviewTools.threshold(zebraLevel);for(int y=0;y<h;y++)for(int x=0;x<w;x++){int i=y*w+x;if(pixels[i]==0&&PreviewTools.zebra(luma[i],limit,x,y))pixels[i]=0xc8ffffff;}}
+        if(peaking||zebra)mask.setPixels(pixels,0,w,0,0,w,h);
+        if(scopeAt<0||now-scopeAt>=200||analyzedRevision!=overlayRevision){if(histogram)histogramSnapshot=bins.clone();if(waveform){PreviewTools.waveform(luma,w,h,waveCells);waveSnapshot=waveCells.clone();}scopeAt=now;}
         analysisAt=now;analyzedRevision=overlayRevision;analysisValid=true;
     }
     private void blank(){if(!ready)return;Canvas c=null;try{c=getHolder().lockHardwareCanvas();if(c!=null)c.drawColor(Color.BLACK);}catch(Exception ignored){}finally{if(c!=null)try{getHolder().unlockCanvasAndPost(c);}catch(Exception ignored){}}}
