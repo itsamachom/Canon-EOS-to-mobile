@@ -2,7 +2,7 @@ package art.photoui.companion;
 import android.content.Context;import android.graphics.*;import android.view.View;
 /** Scalable vector-drawn controls, with labels, touch targets and accessibility names. */
 public final class MonitorIcon extends View {
-    public static final int POWER=0,SETTINGS=1,PEAKING=2,HISTOGRAM=3,GRID=4,ZEBRA=5,ZOOM=6;
+    public static final int POWER=0,SETTINGS=1,PEAKING=2,HISTOGRAM=3,GRID=4,ZEBRA=5,ZOOM=6,FRAME=7;
     private int accent=0xff79dec7,base=0xff142b2b,opacity=65;
     public void appearance(int a,int b,int o){accent=a;base=b;opacity=o;invalidate();}
     @Override protected void drawableStateChanged(){super.drawableStateChanged();invalidate();}
@@ -15,6 +15,7 @@ public final class MonitorIcon extends View {
         if(kind==SETTINGS){c.drawCircle(cx,cy,s*.7f,p);c.drawCircle(cx,cy,s*.25f,p);for(int i=0;i<8;i++){double a=i*Math.PI/4;c.drawLine(cx+(float)Math.cos(a)*s*.8f,cy+(float)Math.sin(a)*s*.8f,cx+(float)Math.cos(a)*s*1.12f,cy+(float)Math.sin(a)*s*1.12f,p);}}
         if(kind==PEAKING){for(int i=0;i<4;i++){c.save();c.rotate(i*90,cx,cy);c.drawLine(cx-s,cy-s,cx-s/3,cy-s,p);c.drawLine(cx-s,cy-s,cx-s,cy-s/3,p);c.restore();}c.drawCircle(cx,cy,s*.2f,p);}
         if(kind==HISTOGRAM){c.drawLine(cx-s,cy+s,cx+s,cy+s,p);for(int i=0;i<5;i++){float x=cx-s+i*s/2;c.drawLine(x,cy+s,x,cy+s-new float[]{.5f,1.1f,1.8f,.8f,1.3f}[i]*s,p);}}
+        if(kind==FRAME){c.drawRect(cx-s,cy-s*.65f,cx+s,cy+s*.65f,p);c.drawLine(cx-s*.4f,cy+s*.25f,cx+s*.4f,cy-s*.25f,p);c.drawLine(cx+s*.4f,cy-s*.25f,cx+s*.05f,cy-s*.25f,p);}
         if(kind==GRID){c.drawRect(cx-s,cy-s,cx+s,cy+s,p);for(int i=1;i<3;i++){float a=-s+i*2*s/3;c.drawLine(cx+a,cy-s,cx+a,cy+s,p);c.drawLine(cx-s,cy+a,cx+s,cy+a,p);}}
         if(kind==ZEBRA){c.save();c.clipRect(cx-s,cy-s,cx+s,cy+s);for(int i=-3;i<4;i++)c.drawLine(cx-s+i*s,cy+s,cx+s+i*s,cy-s,p);c.restore();c.drawRect(cx-s,cy-s,cx+s,cy+s,p);}
         if(kind==ZOOM){c.drawCircle(cx-2*density,cy-2*density,s*.65f,p);c.drawLine(cx+s*.35f,cy+s*.35f,cx+s,cy+s,p);c.drawLine(cx-s*.45f,cy-2*density,cx+s*.15f,cy-2*density,p);c.drawLine(cx-2*density,cy-s*.45f,cx-2*density,cy+s*.15f,p);}

@@ -1,6 +1,6 @@
 package art.photoui.companion;
 import android.content.Context;import android.view.*;
-/** Six tools in one column, or two columns on short landscape screens. */
+/** Three workflow groups in one column, or two columns on short landscape screens. */
 public final class MonitorToolGrid extends ViewGroup {
     private int columns=1;
     public MonitorToolGrid(Context c){super(c);setClipChildren(true);}

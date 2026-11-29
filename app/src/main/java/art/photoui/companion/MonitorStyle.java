@@ -1,5 +1,5 @@
 package art.photoui.companion;
-import android.content.*;import android.content.res.ColorStateList;import android.graphics.Color;import android.graphics.drawable.*;import android.view.*;import android.app.AlertDialog;import android.widget.*;
+import android.content.*;import android.content.res.ColorStateList;import android.graphics.drawable.*;import android.view.*;import android.app.AlertDialog;import android.widget.*;
 /** Shared palette and soft surfaces. Display styling never transforms decoded camera pixels. */
 public final class MonitorStyle {
     public static final String[] NAMES={"Mint · เขียวมิ้นต์","Ocean · ฟ้า","Lavender · ม่วง","Amber · อำพัน"};
@@ -14,8 +14,8 @@ public final class MonitorStyle {
     public GradientDrawable panel(){GradientDrawable bg=new GradientDrawable();bg.setColor(alpha(base(),opacity));bg.setCornerRadius(dp(14));bg.setStroke(dp(1),alpha(accent(),35));return bg;}
     public void button(Button view){view.setTextColor(0xffeef4fa);view.setBackground(new RippleDrawable(ColorStateList.valueOf(alpha(accent(),30)),panel(),null));view.setElevation(dp(1));}
     public void dialog(AlertDialog dialog){
-        Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawable(panel());w.setDimAmount(.25f);int safe=context.getResources().getDisplayMetrics().widthPixels;w.setLayout(Math.max(dp(200),Math.min(dp(420),safe-dp(24))),ViewGroup.LayoutParams.WRAP_CONTENT);}
+        Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawable(new MonitorStyle(context,palette,100).panel());w.setDimAmount(.25f);int safe=context.getResources().getDisplayMetrics().widthPixels;w.setLayout(Math.max(dp(200),Math.min(dp(420),safe-dp(24))),ViewGroup.LayoutParams.WRAP_CONTENT);}
         for(int key:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}){Button button=dialog.getButton(key);if(button!=null)button.setTextColor(accent());}
-        ListView list=dialog.getListView();if(list!=null){list.setBackgroundColor(Color.TRANSPARENT);list.setPadding(dp(6),dp(4),dp(6),dp(4));list.setDivider(new android.graphics.drawable.ColorDrawable(alpha(accent(),15)));list.setDividerHeight(dp(1));GradientDrawable selected=new GradientDrawable();selected.setColor(alpha(accent(),25));selected.setCornerRadius(dp(10));list.setSelector(selected);}
+        ListView list=dialog.getListView();if(list!=null){list.setBackgroundColor(base());list.setPadding(dp(6),dp(4),dp(6),dp(4));list.setDivider(new android.graphics.drawable.ColorDrawable(alpha(accent(),15)));list.setDividerHeight(dp(1));GradientDrawable selected=new GradientDrawable();selected.setColor(alpha(accent(),25));selected.setCornerRadius(dp(10));list.setSelector(selected);}
     }
 }

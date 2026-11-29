@@ -21,9 +21,9 @@ for aw,ah,suffix in [(4,3,''),(16,9,'-16x9')]:
     l=p['left'];d.text(((l[0]+l[2])/2,l[1]+2),'HDMI',font=font(22),fill='white',anchor='mt')
     def card(rect,label):
         d.rounded_rectangle(rect,radius=15,fill='#173633',outline='#548a80',width=2);d.text(((rect[0]+rect[2])/2,(rect[1]+rect[3])/2),label,font=font(20),fill='#d5ede8',anchor='mm')
-    for i,label in enumerate(['Start','Settings','A/B']):card((l[0]+8,l[1]+32+i*96,l[2]-8,l[1]+32+(i+1)*96),label)
+    for i,label in enumerate(['Connect','Frame','Settings']):card((l[0]+8,l[1]+32+i*96,l[2]-8,l[1]+32+(i+1)*96),label)
     r=p['right'];cols=p['columns'];cw=(r[2]-r[0]-16)//cols
-    for i,label in enumerate(['Peaking','Zebra','Zoom','Scope','Grid','Focus']):
+    for i,label in enumerate(['Focus','Light','Grid']):
         x=r[0]+8+(i%cols)*cw;y=r[1]+8+(i//cols)*96;card((x+2,y+2,x+cw-2,y+94),label)
     q=p['scope'];d.text((q[0]+8,q[1]+6),'Histogram',font=font(18),fill='#c9ddd7')
     for x in range(q[0]+6,q[2]-6,4):
@@ -35,4 +35,4 @@ for aw,ah,suffix in [(4,3,''),(16,9,'-16x9')]:
     d.rectangle((video[0]+source[0],video[1]+source[1],video[0]+source[2],video[1]+source[3]),outline='#f4ce79',width=2)
     d.rectangle((b[0]+1,b[3]-30,b[2]-1,b[3]-1),fill='#0a1119');d.text((b[0]+5,b[3]-29),'Focus 2×',font=font(18),fill='white')
     canvas.paste(screen,(0,56));c=ImageDraw.Draw(canvas);c.text((12,8),'MonitorLayout preview - not an Android screenshot',font=font(24),fill='#bfd3df')
-    target=root/'docs/images'/('monitor-layout-0.14.0'+suffix+'.png');canvas.save(target);print(target)
+    target=root/'docs/images'/('monitor-layout-0.15.0'+suffix+'.png');canvas.save(target);print(target)
