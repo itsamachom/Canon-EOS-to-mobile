@@ -1,0 +1,9 @@
+# 0.12.0-prototype — focus inset, compact tools, experimental Auto A/B
+
+Focus inset uses only unused viewport space left of/below the complete main frame. Square 48–120dp, 2x/4x display magnification, tap/drag main frame for source selection. It never shrinks or intersects the main picture, including embedded camera graphics. Hidden when space is insufficient or main-frame magnifier is active. HDMI-embedded black pixels are not reclaimed. Graph window moves above inset when necessary. Source is the same current decoded bitmap: no second USB stream or decoder.
+
+Right tool rail 58→48dp, controls 52→48dp, smaller vector icons/text, named accessible buttons retained. Full safe viewport and auto-hiding transient drawers retained.
+
+Auto A/B is experimental and requires calibration of both correctly adjusted profiles. Capture 12 edge-row signatures at most 5Hz per state, not photographs; save only row-darkness statistics and dimensions in local preferences. Enable only with >=4 clearly contrasting edge rows. Require six consecutive matching samples and a two-second switch cooldown. Unknown/near-black/wrong dimensions hold the current profile. Stream gap breaks matching streak; source reset cancels learning. Different capture VID/PID clears models. Same-model devices/changed HDMI layouts require manual recalibration. This is not camera REC telemetry and can misclassify scene or ML-graphics changes; default off until valid calibration, manually disableable. No status badge is invented.
+
+VersionCode 17, same signer and package, unchanged native UVC transport. 762 geometry assertions plus synthetic classifier/analysis/native/APK/signature/archive verification. No physical camera, Android, Capture, emulator, optical accuracy or actual latency testing. See INSTALL_TH.md and VIDEO_VALIDATION_TH.md.
