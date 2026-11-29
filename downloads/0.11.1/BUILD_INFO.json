@@ -1,0 +1,157 @@
+{
+  "version": "0.11.1-prototype",
+  "version_code": 16,
+  "package": "art.photoui.companion",
+  "launcher_label": "HDMI Video Monitor",
+  "repository": "https://github.com/itsamachom/Canon-EOS-to-mobile",
+  "source_commit": "61ab399daf195430a2e0eb369eb6b975ea825af9",
+  "created_utc": "2026-11-29T08:43:04.015427+00:00",
+  "min_android_api": 26,
+  "target_android_api": 35,
+  "build_tools": "35.0.0",
+  "java_compiler": "ECJ 3.39.0",
+  "ndk": "r27c",
+  "physical_android_tested": false,
+  "android_emulator_tested": false,
+  "physical_camera_tested": false,
+  "physical_capture_tested": false,
+  "signing_certificate_sha256": "396b7327295a4cf19c75b5278a1e63b49b221fa400947f02d29037e2ec11d757",
+  "signer_matches_public_0_4_0": true,
+  "signing": "prototype key; private key not included",
+  "verification": {
+    "uvc_host_assertions": 74,
+    "layout_assertions": 306,
+    "uvc_descriptor_fuzz_cases": 1500,
+    "native_packet_fuzz_cases": 10000,
+    "native_sanitizers": "ASan/UBSan; LSan disabled under host tracing",
+    "analysis_tests": "synthetic histogram/fine detail/flat and blur rejection, Zebra thresholds and stripes, Waveform mapping",
+    "native_jni_host_failure_tests": true,
+    "apk_inspection": {
+      "passed": true,
+      "version": "0.11.1",
+      "apk_sha256": "a1361a8b73fd3341a69194b29346f55bd3f4d4274bc49220cfed9dc66e3ee763",
+      "native_pipeline_present": true,
+      "uvc_only": true,
+      "native_transport_matches_0_9_1": true,
+      "legacy_camera_classes_absent": true,
+      "uvc_only_attach_filter": true,
+      "webview_and_gallery_absent": true,
+      "landscape_manifest": true,
+      "phone_clock_format_absent": true,
+      "rail_layout_classes_present": true,
+      "same_signer_as_0_4_0": true,
+      "uvc_native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64"
+      ],
+      "elf_16k_page_compatible": true,
+      "camera_permission_only": true,
+      "android_runtime_tested": false,
+      "hardware_fps_tested": false
+    },
+    "apk_v2_v3_signature": "verified"
+  },
+  "video_workflow_only": true,
+  "photo_workflow": false,
+  "camera_mode_detection": false,
+  "camera_mode_enforced": false,
+  "camera_rec_state_available": false,
+  "input_sources": [
+    "HDMI Capture UVC"
+  ],
+  "direct_camera_ptp": false,
+  "camera_remote_commands": false,
+  "camera_exposure_controls": false,
+  "record_to_phone": false,
+  "audio_capture": false,
+  "gallery": false,
+  "manual_start_on_launch": true,
+  "initial_migration": "native aspect, bar guard OFF, normal bandwidth, diagnostics OFF; preview aids OFF",
+  "uvc": {
+    "native_abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86_64"
+    ],
+    "native_transport_matches_0_9_1": true,
+    "formats": [
+      "MJPEG",
+      "YUY2"
+    ],
+    "max_descriptor_resolution": [
+      1920,
+      1080
+    ],
+    "iso_packet_capacity_limit": 3072,
+    "max_frame_bytes": 8388608,
+    "root_required": false,
+    "camera_permission_required": true,
+    "requested_camera_controls": false,
+    "controls_allowlist": "VS GET_LEN/GET_CUR PROBE, SET_CUR PROBE/COMMIT",
+    "default_preference": "advertised MJPEG near 1280x720 and 30fps; YUY2 fallback",
+    "low_bandwidth_preference": "advertised mode near 640x480",
+    "consecutive_stall_restarts": 2,
+    "recovery_budget_reset": "at least 3 complete USB frames spanning at least 2000ms"
+  },
+  "pipeline": "UVC USBFS/assembler -> source-token and frame-epoch latest-only queue -> MJPEG/YUY2 decoder -> SurfaceView",
+  "display": {
+    "orientation": "landscape",
+    "native_aspect_default": true,
+    "manual_aspects": [
+      "native",
+      "4:3",
+      "16:9",
+      "3:2"
+    ],
+    "manual_profiles": [
+      "A",
+      "B"
+    ],
+    "height_correction_percent": [
+      75,
+      150
+    ],
+    "fit": "maximum safe viewport contain full source frame except explicit magnifier",
+    "permanent_rail_reservations": false,
+    "transient_drawer_auto_hide_seconds": 5,
+    "always_accessible_menu_button": true,
+    "scope_floating_window": true,
+    "magnification": [
+      1,
+      2,
+      4
+    ],
+    "magnifier_reset": "profile switch or new connection",
+    "zebra_preview_percent": [
+      70,
+      80,
+      90,
+      95,
+      100
+    ],
+    "scope_modes": [
+      "off",
+      "histogram_luma",
+      "waveform_luma"
+    ],
+    "scope_analysis_max_hz": 5,
+    "scope_region": "entire preview including embedded camera/ML graphics, independent of zoom",
+    "calibrated_ire": false,
+    "peaking_sampling": "every interior pixel of analysis image up to 720x480",
+    "actual_mjpeg_dimensions": true,
+    "bar_guard_default": false,
+    "bar_guard_proves_signal_loss": false,
+    "freeze_last_scene_as_live": false,
+    "peaking_histogram_grid_optional": true,
+    "camera_metadata_fields": false,
+    "rec_badge": false
+  },
+  "hardware_fps_verified": false,
+  "end_to_end_latency_measured": false,
+  "camera_rec_button_fixed": false,
+  "acceptance": "See VIDEO_VALIDATION_TH.md: bare camera REC -> REC with HDMI before starting app -> three REC cycles with app. User hardware verification still required.",
+  "previous_user_reports": "M50 HDMI on 0.9.0 was reported working; later capture/REC failures were reported. Latest 600D screenshots show before/during REC with geometry changes; none proves 0.11.0 hardware success.",
+  "apk_sha256": "a1361a8b73fd3341a69194b29346f55bd3f4d4274bc49220cfed9dc66e3ee763",
+  "license": "MIT application source; native runtime terms in NATIVE_NOTICES.txt"
+}
