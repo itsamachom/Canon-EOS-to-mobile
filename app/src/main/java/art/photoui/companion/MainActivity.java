@@ -28,6 +28,7 @@ public final class MainActivity extends Activity {
     private MonitorScreen screen;
     private MonitorIcon connect,peak,hist,gridIcon,zebraIcon,zoomIcon;
     private Button profileButton;
+    private MonitorIcon menuButton;private boolean controlsShown=true,wasPlaying;private long controlsUntil;
     private TextView message,sideInfo,stats;
     private MonitorHistogram histogramView;
     private boolean peaking,histogram,showStats,lowBandwidth,guardBars,filterEdges=true;
@@ -56,20 +57,21 @@ public final class MainActivity extends Activity {
         usb=(UsbManager)getSystemService(USB_SERVICE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON|WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_FULLSCREEN);
+        controlsUntil=SystemClock.elapsedRealtime()+5000;
         screen=new MonitorScreen(this);screen.setBackgroundColor(Color.BLACK);
         surface=new VideoSurface(this,new VideoSurface.Listener(){
             public void presented(long source,long decode,long draw,long age){HdmiSession s=session;if(s==null||s.token!=source||paused||destroyed)return;s.eligible=true;lastPresented=SystemClock.elapsedRealtime();s.displayed.incrementAndGet();s.decode=decode;s.draw=draw;s.age=age;}
             public void dimensions(long source,final int w,final int h){final HdmiSession s=session;if(s==null||s.token!=source||paused||destroyed)return;s.width=w;s.height=h;main.post(new Runnable(){public void run(){if(session==s&&!destroyed)applyAspect();}});}
             public void failed(long source,String text){HdmiSession s=session;if(s!=null&&s.token==source&&!paused&&!destroyed){s.eligible=false;state(text);}}
-        });screen.addView(surface);
+        });surface.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showControls(!controlsShown);}});surface.setContentDescription("ภาพ HDMI · แตะเพื่อแสดงหรือซ่อนเครื่องมือ");screen.addView(surface);
         message=new TextView(this);message.setTextColor(0xffdae6ec);message.setTextSize(17);message.setGravity(Gravity.CENTER);message.setPadding(dp(16),dp(12),dp(16),dp(12));screen.addView(message);
         LinearLayout left=new LinearLayout(this);left.setOrientation(LinearLayout.VERTICAL);left.setPadding(dp(6),dp(8),dp(4),dp(6));
         TextView title=new TextView(this);title.setText("HDMI");title.setTextSize(14);title.setTextColor(Color.WHITE);title.setGravity(Gravity.CENTER);left.addView(title);
         sideInfo=new TextView(this);sideInfo.setTextSize(10);sideInfo.setTextColor(0xffadc2cd);sideInfo.setPadding(0,dp(8),0,dp(8));left.addView(sideInfo);
         profileButton=new Button(this);profileButton.setAllCaps(false);profileButton.setTextSize(11);profileButton.setMinHeight(dp(48));profileButton.setContentDescription("สลับโปรไฟล์สัดส่วนภาพ A/B ไม่ใช่ปุ่ม REC");profileButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){switchProfile();}});profileButton.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){aspectMenu();return true;}});left.addView(profileButton,new LinearLayout.LayoutParams(-1,dp(48)));
-        histogramView=new MonitorHistogram(this);left.addView(histogramView,new LinearLayout.LayoutParams(-1,dp(90)));
+        histogramView=new MonitorHistogram(this);histogramView.setBackgroundColor(0xc0000000);
         stats=new TextView(this);stats.setTextSize(9);stats.setTextColor(0xff8fa7b3);stats.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){copyDiagnostics();return true;}});left.addView(stats);
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(left);screen.addView(scroll);
+        ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(0xdc000000);scroll.setFillViewport(true);scroll.addView(left);screen.addView(scroll);
         LinearLayout rail=new LinearLayout(this);rail.setOrientation(LinearLayout.VERTICAL);rail.setPadding(dp(4),dp(10),dp(4),dp(10));
         connect=new MonitorIcon(this,MonitorIcon.POWER,"เริ่ม",new View.OnClickListener(){public void onClick(View v){if(wanted||session!=null||connecting){wanted=false;cancelPending();stopSession();state("หยุดรับภาพแล้ว · แตะเริ่มเพื่อเชื่อมต่อ Capture");}else{wanted=true;tryConnect();}}});
         MonitorIcon settings=new MonitorIcon(this,MonitorIcon.SETTINGS,"แสดงผล",new View.OnClickListener(){public void onClick(View v){displayMenu();}});
@@ -82,7 +84,9 @@ public final class MainActivity extends Activity {
         zoomIcon=new MonitorIcon(this,MonitorIcon.ZOOM,"เต็มภาพ",new View.OnClickListener(){public void onClick(View v){zoom=zoom==1?2:zoom==2?4:1;applyDisplay();}});
         peak.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){peakingMenu();return true;}});
         for(View v:new View[]{connect,settings,peak,zebraIcon,zoomIcon,hist,gridIcon})rail.addView(v,new LinearLayout.LayoutParams(-1,dp(52)));
-        ScrollView toolsScroll=new ScrollView(this);toolsScroll.setFillViewport(true);toolsScroll.addView(rail);screen.addView(toolsScroll);
+        ScrollView toolsScroll=new ScrollView(this);toolsScroll.setBackgroundColor(0xdc000000);toolsScroll.setFillViewport(true);toolsScroll.addView(rail);screen.addView(toolsScroll);
+        screen.addView(histogramView);
+        menuButton=new MonitorIcon(this,MonitorIcon.SETTINGS,"ซ่อน",new View.OnClickListener(){public void onClick(View v){showControls(!controlsShown);}});menuButton.setBackgroundColor(0x90000000);screen.addView(menuButton);
         applyDisplay();
         screen.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener(){public WindowInsets onApplyWindowInsets(View v,WindowInsets insets){if(Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(i.left,i.top,i.right,i.bottom);}else v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;}});
         setContentView(screen);
@@ -91,6 +95,11 @@ public final class MainActivity extends Activity {
     }
     private final Runnable ui=new Runnable(){public void run(){if(destroyed)return;HdmiSession s=session;long now=SystemClock.elapsedRealtime();boolean playing=s!=null&&s.eligible&&!paused&&lastPresented>0&&now-lastPresented<1500;
         if(s!=null&&s.eligible&&!playing&&lastPresented>0){s.eligible=false;surface.clear();state("ภาพสดหยุด · รอสัญญาณจาก Capture / ตรวจ HDMI");}
+        if(playing&&!wasPlaying)controlsUntil=now+5000;
+        android.view.accessibility.AccessibilityManager access=(android.view.accessibility.AccessibilityManager)getSystemService(ACCESSIBILITY_SERVICE);
+        if(!playing&&!controlsShown)showControls(true);
+        else if(playing&&controlsShown&&now>=controlsUntil&&getWindow().getDecorView().hasWindowFocus()&&(access==null||!access.isTouchExplorationEnabled()))showControls(false);
+        wasPlaying=playing;
         message.setVisibility(playing?View.GONE:View.VISIBLE);message.setText(state);
         String info=s==null?"กด REC ที่กล้อง":s.width>0?"ภาพรับ\n"+s.width+"×"+s.height:"กำลังรอภาพ";
         if(showStats&&s!=null)info+="\n"+s.capture.description;
@@ -99,6 +108,9 @@ public final class MainActivity extends Activity {
         if(s!=null&&now-s.statsAt>=1000){long elapsed=Math.max(1,now-s.statsAt);metrics=String.format(Locale.US,"รับ %.1f / ส่งจอ %.1f fps\nDecode %d · Draw %d\nหลังรับ→ส่งจอ %d ms",s.received.getAndSet(0)*1000.0/elapsed,s.displayed.getAndSet(0)*1000.0/elapsed,s.decode,s.draw,s.age);s.statsAt=now;}
         stats.setVisibility(showStats?View.VISIBLE:View.GONE);stats.setText(metrics);histogramView.setVisibility(scopeMode>0&&playing?View.VISIBLE:View.GONE);histogramView.data(scopeMode==2?surface.waveformData():surface.histogramData(),scopeMode==2);main.postDelayed(this,500);
     }};
+    private void showControls(boolean visible){controlsShown=visible;controlsUntil=SystemClock.elapsedRealtime()+5000;screen.controls(visible);menuButton.label(visible?"ซ่อน":"เมนู");menuButton.setAlpha(visible?1f:.5f);menuButton.setContentDescription(visible?"ซ่อนเครื่องมือ · ภาพเต็มจอ":"แสดงเครื่องมือ");}
+    @Override public void onUserInteraction(){super.onUserInteraction();controlsUntil=SystemClock.elapsedRealtime()+5000;}
+    @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus){getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_FULLSCREEN);controlsUntil=SystemClock.elapsedRealtime()+5000;}}
     private void tryConnect(){
         if(destroyed||paused||!wanted||connecting||session!=null||retiring!=null)return;
         final ArrayList<UsbDevice> devices=new ArrayList<UsbDevice>();for(UsbDevice d:usb.getDeviceList().values())if(UvcCapture.matches(d))devices.add(d);
@@ -150,7 +162,7 @@ public final class MainActivity extends Activity {
     private void displayMenu(){new AlertDialog.Builder(this).setTitle("เครื่องมือมอนิเตอร์").setItems(new String[]{"ภาพและสัดส่วน A/B","Focus Peaking","Zebra · "+zebraLevel+"%","กราฟความสว่าง","เส้นตาราง","การเชื่อมต่อ / ตรวจปัญหา"},new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int item){if(item==0)aspectMenu();if(item==1)peakingMenu();if(item==2)zebraMenu();if(item==3)scopeMenu();if(item==4)choice("เส้นตาราง",new String[]{"ปิด","3×3","4×4"},gridMode,3);if(item==5)connectionMenu();}}).setNegativeButton("ปิด",null).show();}
     private void connectionMenu(){String[] labels={"ลดแบนด์วิดท์: "+(lowBandwidth?"เปิด":"ปิด"),"สถิตินักพัฒนา: "+(showStats?"เปิด":"ปิด"),"ตรวจลายแถบสี: "+(guardBars?"เปิด":"ปิด"),"คัดลอกสถานะ","วิธีใช้ / ข้อจำกัด","ใบอนุญาต"};new AlertDialog.Builder(this).setTitle("การเชื่อมต่อ / ตรวจปัญหา").setItems(labels,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int n){if(n==0){lowBandwidth=!lowBandwidth;applyDisplay();Toast.makeText(MainActivity.this,"ใช้กับการเชื่อมต่อครั้งถัดไป",Toast.LENGTH_LONG).show();}if(n==1){showStats=!showStats;applyDisplay();}if(n==2)new AlertDialog.Builder(MainActivity.this).setTitle("ตรวจแถบสีเต็มจอ").setMessage("ขึ้นหน้ารอเมื่อลายตรง รอภาพปกติ 3 เฟรม อาจตรงกับแผ่นทดสอบจริง ไม่ซ่อมสัญญาณ HDMI").setNegativeButton("ปิด",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int n){guardBars=false;applyDisplay();}}).setPositiveButton("เปิด",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int n){guardBars=true;applyDisplay();}}).show();if(n==3)copyDiagnostics();if(n==4)new AlertDialog.Builder(MainActivity.this).setTitle("มอนิเตอร์ HDMI · งานวิดีโอ").setMessage("กด REC ที่กล้อง แอปไม่สั่ง REC และไม่ทราบสถานะบันทึกจริง\n\nภาพ A/B เป็นโปรไฟล์สัดส่วนจอ สลับเองหาก 600D เปลี่ยนสัดส่วนตอน REC ค่าเริ่มต้น A ตามภาพรับ / B 4:3 ทุกสัดส่วนเก็บครบเฟรม เมื่อซูม 2×/4× จะเห็นเฉพาะส่วนที่เลือก แตะปุ่มซูมกลับเต็มภาพได้\n\nถ้าบน/ล่างหายจากสัญญาณที่กล้องส่งมา แอปนำกลับไม่ได้ ไม่เดา REC เพื่อสลับโปรไฟล์\n\nZebra และกราฟคำนวณจากภาพ HDMI ทั้งเฟรม รวมข้อความ ML ไม่ใช่ RAW หรือระดับแสงเซนเซอร์ ซูมไม่เปลี่ยนพื้นที่วิเคราะห์กราฟ\n\nตรวจ REC ที่กล้องก่อนต่อสาย แล้วลอง 3 รอบก่อน/ระหว่าง/หลังรับภาพ หากใช้ ML ใช้ Force HDMI-VGA = OFF เป็นฐาน\n\nยังไม่มีการยืนยันผลทดสอบ 600D/Capture/Android จริงโดยผู้พัฒนา").setPositiveButton("ปิด",null).show();if(n==5)notices();}}).setNegativeButton("ปิด",null).show();}
     private void notices(){try{InputStream in=getResources().openRawResource(R.raw.native_notices);ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);in.close();TextView text=new TextView(this);text.setText(new String(out.toByteArray(),"UTF-8"));text.setTextSize(11);ScrollView view=new ScrollView(this);view.addView(text);new AlertDialog.Builder(this).setTitle("Native runtime notices").setView(view).setPositiveButton("ปิด",null).show();}catch(IOException e){state(e.getMessage());}}
-    private void copyDiagnostics(){StringBuilder b=new StringBuilder("HDMI Video Monitor 0.11.0\nAndroid "+Build.VERSION.RELEASE+" / "+Build.MANUFACTURER+" "+Build.MODEL+"\n");b.append(metrics).append("\naspect=").append(aspect).append(" profile=").append(profile).append(" stretch=").append(stretch).append(" zoom=").append(zoom).append(" zebra=").append(zebra).append(" zebraLevel=").append(zebraLevel).append(" scope=").append(scopeMode).append(" guard=").append(guardBars).append(" lowBandwidth=").append(lowBandwidth).append('\n');HdmiSession s=session;if(s!=null)b.append(String.format(Locale.US,"UVC %04x:%04x ",s.capture.device.getVendorId(),s.capture.device.getProductId())).append(s.capture.description).append(" actual=").append(s.width).append('x').append(s.height).append('\n');synchronized(this){for(String line:diagnostics)b.append(line).append('\n');}((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("HDMI diagnostics",b.toString()));Toast.makeText(this,"คัดลอกสถานะแล้ว",Toast.LENGTH_SHORT).show();}
+    private void copyDiagnostics(){StringBuilder b=new StringBuilder("HDMI Video Monitor 0.11.1\nAndroid "+Build.VERSION.RELEASE+" / "+Build.MANUFACTURER+" "+Build.MODEL+"\n");b.append(metrics).append("\naspect=").append(aspect).append(" profile=").append(profile).append(" stretch=").append(stretch).append(" zoom=").append(zoom).append(" zebra=").append(zebra).append(" zebraLevel=").append(zebraLevel).append(" scope=").append(scopeMode).append(" guard=").append(guardBars).append(" lowBandwidth=").append(lowBandwidth).append('\n');HdmiSession s=session;if(s!=null)b.append(String.format(Locale.US,"UVC %04x:%04x ",s.capture.device.getVendorId(),s.capture.device.getProductId())).append(s.capture.description).append(" actual=").append(s.width).append('x').append(s.height).append('\n');synchronized(this){for(String line:diagnostics)b.append(line).append('\n');}((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("HDMI diagnostics",b.toString()));Toast.makeText(this,"คัดลอกสถานะแล้ว",Toast.LENGTH_SHORT).show();}
     @Override protected void onPause(){paused=true;stopSession();super.onPause();}
     @Override protected void onResume(){super.onResume();paused=false;if(wanted){if(connecting)continueConnect();else tryConnect();}}
     @Override protected void onDestroy(){destroyed=true;wanted=false;cancelPending();main.removeCallbacksAndMessages(null);if(registered)unregisterReceiver(receiver);stopSession();surface.close();super.onDestroy();}

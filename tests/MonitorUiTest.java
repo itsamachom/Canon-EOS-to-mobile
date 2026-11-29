@@ -16,6 +16,13 @@ public final class MonitorUiTest {
             int aw=ratio[0]*100,ah=ratio[1]*stretch;MonitorGeometry g=new MonitorGeometry(1520,720,208,116,0,aw,ah);
             if(g.left<208||g.right>1404||g.top<0||g.bottom>720||Math.abs((g.right-g.left)/(double)(g.bottom-g.top)-aw/(double)ah)>.02)throw new AssertionError("corrected fit bounds");checks++;
         }
+        for(int[] size:new int[][]{{640,360},{844,390},{1380,720},{1920,1080},{1024,600},{568,320}})for(int[] ratio:new int[][]{{16,9},{4,3},{3,2}}){
+            int w=size[0],h=size[1],aw=ratio[0],ah=ratio[1];MonitorGeometry full=new MonitorGeometry(w,h,0,0,0,aw,ah),old=new MonitorGeometry(w,h,104,58,0,aw,ah);
+            if(full.left<0||full.top<0||full.right>w||full.bottom>h)throw new AssertionError("full screen bounded");checks++;
+            if(Math.abs((full.right-full.left)*ah-(full.bottom-full.top)*aw)>aw)throw new AssertionError("full screen aspect");checks++;
+            if(full.right-full.left<w-1&&full.bottom-full.top<h-1)throw new AssertionError("must fill one screen axis");checks++;
+            if((long)(full.right-full.left)*(full.bottom-full.top)<(long)(old.right-old.left)*(old.bottom-old.top))throw new AssertionError("never smaller than reserved rails");checks++;
+        }
         System.out.println("PASS: "+checks+" HDMI layout assertions (pure geometry, not Android screenshots)");
     }
 }

@@ -18,7 +18,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     private final RectF destination=new RectF();
     private volatile int[] histogramSnapshot,waveSnapshot;
     private volatile boolean zebra,waveform;private volatile int zebraLevel=95,zoom=1;private volatile float zoomX=.5f,zoomY=.5f;private final Rect sourceRect=new Rect(),overlayRect=new Rect();
-    private float touchX,touchY;private volatile float pictureLeft,pictureTop,pictureWidth=1,pictureHeight=1;
+    private float touchX,touchY,downX,downY;private boolean tapMoved;private volatile float pictureLeft,pictureTop,pictureWidth=1,pictureHeight=1;
     private final int[] waveCells=new int[PreviewTools.WAVE_W*PreviewTools.WAVE_H];private long scopeAt=-1;
     private volatile int hdmiAspect,hdmiRevision,stretch=100;private volatile boolean guardBars;private int signalRevision=-1,lastWidth,lastHeight;private boolean signalAnnounced;private final HdmiSignalGuard signalGuard=new HdmiSignalGuard();private int[] signalRows;
     private volatile boolean peaking,histogram;private volatile int peakSize=1,peakDensity=10,grid;private final Paint peakPaint=new Paint();
@@ -36,10 +36,11 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     public int[] waveformData(){return waveSnapshot;}
     public void tools(boolean stripes,int level,boolean wave,int magnification){zebra=stripes;zebraLevel=level;waveform=wave;zoom=magnification==2||magnification==4?magnification:1;overlayRevision++;}
     @Override public boolean onTouchEvent(MotionEvent event){
-        if(zoom==1)return false;float x=(event.getX()-pictureLeft)/Math.max(1,pictureWidth),y=(event.getY()-pictureTop)/Math.max(1,pictureHeight);
+        if(zoom==1){int action=event.getActionMasked();if(action==MotionEvent.ACTION_DOWN){downX=event.getX();downY=event.getY();tapMoved=false;return true;}if(action==MotionEvent.ACTION_MOVE){float limit=ViewConfiguration.get(getContext()).getScaledTouchSlop();if(Math.abs(event.getX()-downX)>limit||Math.abs(event.getY()-downY)>limit)tapMoved=true;return true;}if(action==MotionEvent.ACTION_UP){if(!tapMoved)performClick();return true;}return true;}float x=(event.getX()-pictureLeft)/Math.max(1,pictureWidth),y=(event.getY()-pictureTop)/Math.max(1,pictureHeight);
         if(event.getActionMasked()==MotionEvent.ACTION_DOWN){float[] r=PreviewTools.region(zoom,zoomX,zoomY);zoomX=r[0]+Math.max(0,Math.min(1,x))/zoom;zoomY=r[1]+Math.max(0,Math.min(1,y))/zoom;touchX=x;touchY=y;return true;}
         if(event.getActionMasked()==MotionEvent.ACTION_MOVE){float[] r=PreviewTools.region(zoom,zoomX,zoomY);zoomX=(r[0]+r[2])/2-(x-touchX)/zoom;zoomY=(r[1]+r[3])/2-(y-touchY)/zoom;touchX=x;touchY=y;return true;}return true;
     }
+    @Override public boolean performClick(){super.performClick();return true;}
     public void overlays(boolean peak,boolean hist){peaking=peak;histogram=hist;overlayRevision++;}
     public void filterStrongEdges(boolean value){filterStrongEdges=value;overlayRevision++;}
     public void displayOptions(int size,int density,int gridMode){peakSize=Math.max(1,Math.min(3,size));peakDensity=Math.max(5,Math.min(30,density));grid=Math.max(0,Math.min(2,gridMode));overlayRevision++;}
