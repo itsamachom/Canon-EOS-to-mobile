@@ -1,11 +1,11 @@
 package art.photoui.companion;
 import android.content.Context;import android.view.*;import android.widget.FrameLayout;
-/** Children: full viewport video surface, message, compact left/right docks, optional scope. */
+/** Children: full viewport surface, message and compact docks. Scope/inset share the video canvas. */
 public final class MonitorScreen extends FrameLayout {
     private int aspectW=16,aspectH=9;private boolean inset,scope;
     private MonitorLayout layout;
     public void tools(boolean focus,boolean chart){if(inset!=focus||scope!=chart){inset=focus;scope=chart;requestLayout();}}
-    public boolean scopeAvailable(){return layout!=null&&layout.scope!=null;}
+    public boolean insetFits(){int w=Math.max(1,getWidth()-getPaddingLeft()-getPaddingRight()),h=Math.max(1,getHeight()-getPaddingTop()-getPaddingBottom());return new MonitorLayout(w,h,aspectW,aspectH,getResources().getDisplayMetrics().density,true,scope).inset!=null;}
     public void aspect(int w,int h){if(w>0&&h>0&&((long)aspectW*h!=(long)w*aspectH)){aspectW=w;aspectH=h;requestLayout();}}
     public MonitorScreen(Context c){super(c);}
     private int[] bounds(int child,int w,int h){if(child==0)return new int[]{0,0,w,h};if(child==1)return layout.video;if(child==2)return layout.leftTools;if(child==3)return layout.rightTools;return layout.scope==null?new int[]{0,0,1,1}:layout.scope;}

@@ -31,6 +31,8 @@ public final class MonitorUiTest {
         }
         for(int[] size:new int[][]{{640,360,1},{844,390,1},{1520,720,2},{1920,1080,3},{1520,720,3},{568,320,1}})for(int[] ratio:new int[][]{{16,9},{4,3},{3,2},{21,9}})for(int stretch:new int[]{75,100,125,150})for(int flags=0;flags<4;flags++){
             int w=size[0],h=size[1];MonitorLayout layout=new MonitorLayout(w,h,ratio[0]*100,ratio[1]*stretch,size[2],(flags&1)!=0,(flags&2)!=0);
+            MonitorGeometry previous=new MonitorGeometry(w,h,120*size[2],layout.rightTools[2]-layout.rightTools[0],0,ratio[0]*100,ratio[1]*stretch);
+            if(layout.video[2]-layout.video[0]<previous.right-previous.left||layout.video[3]-layout.video[1]<previous.bottom-previous.top)throw new AssertionError("compact framing must never shrink default video");checks++;
             int[][] boxes={layout.video,layout.leftTools,layout.rightTools,layout.scope,layout.inset};
             for(int n=0;n<boxes.length;n++){int[] box=boxes[n];if(box==null)continue;if(box[0]<0||box[1]<0||box[2]>w||box[3]>h||box[2]<=box[0]||box[3]<=box[1])throw new AssertionError("fixed layout bounds");checks++;
                 for(int m=n+1;m<boxes.length;m++){if(MonitorLayout.intersects(box,boxes[m]))throw new AssertionError("picture, controls, graph, inset must never overlap");checks++;}}
@@ -40,11 +42,12 @@ public final class MonitorUiTest {
                 if(crop[0]<-.00001||crop[1]<-.00001||crop[2]>1.00001||crop[3]>1.00001||Math.abs(side/((crop[2]-crop[0])*vw)-z)>.001||Math.abs(side/((crop[3]-crop[1])*vh)-z)>.001)throw new AssertionError("inset must magnify the main display by exactly 2x/4x");checks++;
             }
         }
-        // Auxiliary views stay in fixed slots even across an asynchronous A/B transition.
+        // Only Android docks are separate layers; video, scope and inset now composite in one canvas snapshot.
         for(int[] size:new int[][]{{1520,720,2},{1920,1080,3},{1520,720,3}})for(int[] a:new int[][]{{16,9},{4,3},{3,2}})for(int[] b:new int[][]{{16,9},{4,3},{3,2}}){
             MonitorLayout before=new MonitorLayout(size[0],size[1],a[0],a[1],size[2],true,true),after=new MonitorLayout(size[0],size[1],b[0],b[1],size[2],true,true);
-            if(MonitorLayout.intersects(before.video,after.scope)||MonitorLayout.intersects(after.video,before.scope)||MonitorLayout.intersects(before.inset,after.scope)||MonitorLayout.intersects(after.inset,before.scope))throw new AssertionError("transition may not mix auxiliary slots with previous video/inset");checks++;
+            if(MonitorLayout.intersects(before.video,after.leftTools)||MonitorLayout.intersects(before.video,after.rightTools)||MonitorLayout.intersects(after.video,before.leftTools)||MonitorLayout.intersects(after.video,before.rightTools))throw new AssertionError("compact docks may not overlap previous/next video");checks++;
         }
+        for(int percent=100;percent<=200;percent+=5)for(float x:new float[]{0,.5f,1})for(float y:new float[]{0,.5f,1}){float scale=percent/100f;float[] r=PreviewTools.region(scale,x,y);if(r[0]<-.00001||r[1]<-.00001||r[2]>1.00001||r[3]>1.00001||Math.abs(r[2]-r[0]-1f/scale)>.00001||Math.abs(r[3]-r[1]-1f/scale)>.00001)throw new AssertionError("continuous framing bounds/scale");if(percent==100&&(r[0]!=0||r[1]!=0||r[2]!=1||r[3]!=1))throw new AssertionError("fit restores complete frame");checks++;}
         System.out.println("PASS: "+checks+" HDMI layout assertions (pure geometry, not Android screenshots)");
     }
 }

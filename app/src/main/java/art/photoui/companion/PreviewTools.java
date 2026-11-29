@@ -11,7 +11,10 @@ public final class PreviewTools {
     public static boolean zebra(int value,int threshold,int x,int y){return value>=threshold&&((x+y)%10)<3;}
     /** Normalized source region. Zoom is explicitly requested; 1x always includes every pixel. */
     public static float[] region(int zoom,float cx,float cy){
-        zoom=zoom==2||zoom==4?zoom:1;float span=1f/zoom,half=span/2;
+        return region((float)(zoom==2||zoom==4?zoom:1),cx,cy);
+    }
+    public static float[] region(float zoom,float cx,float cy){
+        if(Float.isNaN(zoom)||Float.isInfinite(zoom))zoom=1;zoom=Math.max(1,Math.min(4,zoom));float span=1f/zoom,half=span/2;
         cx=Float.isNaN(cx)?0.5f:Math.max(half,Math.min(1-half,cx));cy=Float.isNaN(cy)?0.5f:Math.max(half,Math.min(1-half,cy));
         return new float[]{cx-half,cy-half,cx+half,cy+half};
     }

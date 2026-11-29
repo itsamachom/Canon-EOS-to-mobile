@@ -13,6 +13,11 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     private volatile boolean autoAspect,insetEnabled=true,insetDrawn;private volatile int autoProfile,insetZoom=2;
     private Bitmap edgeSample;private Canvas edgeCanvas;private final int[] edgePixels=new int[4096];private long autoAt=-1;
     private final Paint insetPaint=new Paint(3);private final Rect insetSource=new Rect();private final RectF insetDestination=new RectF();
+    private final MonitorHistogram scopePainter=new MonitorHistogram();
+    public void framing(int percent){framePercent=Math.max(100,Math.min(200,percent));}
+    public void centerView(){zoomX=zoomY=.5f;}
+    private float magnification(){return zoom>1?zoom:framePercent/100f;}
+    public void scopeAppearance(int base,int accent,int opacity){scopePainter.appearance(base,accent,opacity);}
     public void autoOptions(boolean enabled,int current){autoAspect=enabled;autoProfile=current;}
     private volatile MonitorLayout viewport;public void viewportLayout(MonitorLayout value){viewport=value;}
     public void insetOptions(boolean enabled,int magnification){insetEnabled=enabled;insetZoom=magnification==4?4:2;}
@@ -26,7 +31,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     private final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG),lines=new Paint();
     private final RectF destination=new RectF();
     private volatile int[] histogramSnapshot,waveSnapshot;
-    private volatile boolean zebra,waveform;private volatile int zebraLevel=95,zoom=1;private volatile float zoomX=.5f,zoomY=.5f;private final Rect sourceRect=new Rect(),overlayRect=new Rect();
+    private volatile boolean zebra,waveform;private volatile int zebraLevel=95,zoom=1,framePercent=100;private volatile float zoomX=.5f,zoomY=.5f;private final Rect sourceRect=new Rect(),overlayRect=new Rect();
     private float touchX,touchY,downX,downY;private boolean tapMoved;private volatile float pictureLeft,pictureTop,pictureWidth=1,pictureHeight=1;
     private final int[] waveCells=new int[PreviewTools.WAVE_W*PreviewTools.WAVE_H];private long scopeAt=-1;
     private volatile int hdmiAspect,hdmiRevision,stretch=100;private volatile boolean guardBars;private int signalRevision=-1,lastWidth,lastHeight;private boolean signalAnnounced;private final HdmiSignalGuard signalGuard=new HdmiSignalGuard();private int[] signalRows;
@@ -45,9 +50,9 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     public int[] waveformData(){return waveSnapshot;}
     public void tools(boolean stripes,int level,boolean wave,int magnification){zebra=stripes;zebraLevel=level;waveform=wave;zoom=magnification==2||magnification==4?magnification:1;overlayRevision++;}
     @Override public boolean onTouchEvent(MotionEvent event){
-        if(zoom==1){int action=event.getActionMasked();if(action==MotionEvent.ACTION_DOWN){downX=event.getX();downY=event.getY();tapMoved=false;if(insetEnabled&&insetDrawn)selectFocus(event);return true;}if(action==MotionEvent.ACTION_MOVE){float limit=ViewConfiguration.get(getContext()).getScaledTouchSlop();if(Math.abs(event.getX()-downX)>limit||Math.abs(event.getY()-downY)>limit)tapMoved=true;if(insetEnabled&&insetDrawn)selectFocus(event);return true;}if(action==MotionEvent.ACTION_UP){if(insetEnabled&&insetDrawn)selectFocus(event);else if(!tapMoved)performClick();return true;}return true;}float x=(event.getX()-pictureLeft)/Math.max(1,pictureWidth),y=(event.getY()-pictureTop)/Math.max(1,pictureHeight);
-        if(event.getActionMasked()==MotionEvent.ACTION_DOWN){float[] r=PreviewTools.region(zoom,zoomX,zoomY);zoomX=r[0]+Math.max(0,Math.min(1,x))/zoom;zoomY=r[1]+Math.max(0,Math.min(1,y))/zoom;touchX=x;touchY=y;return true;}
-        if(event.getActionMasked()==MotionEvent.ACTION_MOVE){float[] r=PreviewTools.region(zoom,zoomX,zoomY);zoomX=(r[0]+r[2])/2-(x-touchX)/zoom;zoomY=(r[1]+r[3])/2-(y-touchY)/zoom;touchX=x;touchY=y;return true;}return true;
+        float factor=magnification();if(factor==1){int action=event.getActionMasked();if(action==MotionEvent.ACTION_DOWN){downX=event.getX();downY=event.getY();tapMoved=false;if(insetEnabled&&insetDrawn)selectFocus(event);return true;}if(action==MotionEvent.ACTION_MOVE){float limit=ViewConfiguration.get(getContext()).getScaledTouchSlop();if(Math.abs(event.getX()-downX)>limit||Math.abs(event.getY()-downY)>limit)tapMoved=true;if(insetEnabled&&insetDrawn)selectFocus(event);return true;}if(action==MotionEvent.ACTION_UP){if(insetEnabled&&insetDrawn)selectFocus(event);else if(!tapMoved)performClick();return true;}return true;}float x=(event.getX()-pictureLeft)/Math.max(1,pictureWidth),y=(event.getY()-pictureTop)/Math.max(1,pictureHeight);
+        if(event.getActionMasked()==MotionEvent.ACTION_DOWN){if(x<0||x>1||y<0||y>1)return false;if(zoom>1){float[] r=PreviewTools.region(factor,zoomX,zoomY);zoomX=r[0]+Math.max(0,Math.min(1,x))/factor;zoomY=r[1]+Math.max(0,Math.min(1,y))/factor;}touchX=x;touchY=y;return true;}
+        if(event.getActionMasked()==MotionEvent.ACTION_MOVE){float[] r=PreviewTools.region(factor,zoomX,zoomY);zoomX=(r[0]+r[2])/2-(x-touchX)/factor;zoomY=(r[1]+r[3])/2-(y-touchY)/factor;touchX=x;touchY=y;return true;}return true;
     }
     private void selectFocus(MotionEvent event){if(event.getX()<pictureLeft||event.getX()>pictureLeft+pictureWidth||event.getY()<pictureTop||event.getY()>pictureTop+pictureHeight)return;zoomX=Math.max(0,Math.min(1,(event.getX()-pictureLeft)/Math.max(1,pictureWidth)));zoomY=Math.max(0,Math.min(1,(event.getY()-pictureTop)/Math.max(1,pictureHeight)));}
     @Override public boolean performClick(){super.performClick();return true;}
@@ -101,12 +106,13 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
                     if(!ready||!slot.current(f.epoch)){c.drawColor(Color.BLACK);continue;}
                     c.drawColor(backdrop);int displayW=f.width>0?HdmiAspect.width(hdmiAspect,bitmap.getWidth())*100:bitmap.getWidth()*100,displayH=f.width>0?HdmiAspect.height(hdmiAspect,bitmap.getHeight())*stretch:bitmap.getHeight()*100;MonitorLayout plan=viewport;if(plan==null)plan=new MonitorLayout(c.getWidth(),c.getHeight(),displayW,displayH,getResources().getDisplayMetrics().density,insetEnabled,histogram||waveform);
                     destination.set(plan.video[0],plan.video[1],plan.video[2],plan.video[3]);
-                    float[] region=PreviewTools.region(zoom,zoomX,zoomY);
+                    float factor=magnification();float[] region=PreviewTools.region(factor,zoomX,zoomY);
                     sourceRect.set(Math.round(region[0]*bitmap.getWidth()),Math.round(region[1]*bitmap.getHeight()),Math.round(region[2]*bitmap.getWidth()),Math.round(region[3]*bitmap.getHeight()));
                     pictureLeft=destination.left;pictureTop=destination.top;pictureWidth=destination.width();pictureHeight=destination.height();c.drawBitmap(bitmap,sourceRect,destination,paint);
                     if(analysisValid&&(peaking||zebra)){overlayRect.set(Math.round(region[0]*mask.getWidth()),Math.round(region[1]*mask.getHeight()),Math.round(region[2]*mask.getWidth()),Math.round(region[3]*mask.getHeight()));c.drawBitmap(mask,overlayRect,destination,peakPaint);}
-                    if(zoom>1){lines.setStyle(Paint.Style.FILL);lines.setColor(0xfffbd56a);lines.setTextSize(16*getResources().getDisplayMetrics().scaledDensity);c.drawText("ZOOM "+zoom+"× · แตะเลือกจุด",destination.left+8,destination.top+24*getResources().getDisplayMetrics().density,lines);}
+                    if(factor>1){lines.setStyle(Paint.Style.FILL);lines.setColor(0xfffbd56a);lines.setTextSize(16*getResources().getDisplayMetrics().scaledDensity);c.drawText((zoom>1?"โฟกัส "+zoom+"×":"ขยาย "+framePercent+"%")+" · ตัดขอบภาพ",destination.left+8,destination.top+24*getResources().getDisplayMetrics().density,lines);}
 
+                    if(histogram||waveform)scopePainter.draw(c,waveform?waveSnapshot:histogramSnapshot,waveform,plan.scope,getResources().getDisplayMetrics().density);
                     drawInset(c,bitmap,plan);
                     if(grid>0){lines.setColor(0x90ffffff);lines.setStrokeWidth(getResources().getDisplayMetrics().density);int divisions=grid==1?3:4;for(int k=1;k<divisions;k++){float x=destination.left+destination.width()*k/divisions,y=destination.top+destination.height()*k/divisions;c.drawLine(x,destination.top,x,destination.bottom,lines);c.drawLine(destination.left,y,destination.right,y,lines);}}
 
@@ -117,7 +123,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
         }}finally{queued.set(false);if(!closed&&slot.hasFrame())schedule();}
     }};
     private void drawInset(Canvas c,Bitmap source,MonitorLayout plan){
-        insetDrawn=false;if(!insetEnabled||zoom!=1)return;float d=getResources().getDisplayMetrics().density;
+        insetDrawn=false;if(!insetEnabled||magnification()!=1)return;float d=getResources().getDisplayMetrics().density;
         int[] box=plan.inset;if(box==null)return;
         insetDestination.set(box[0],box[1],box[2],box[3]);float[] crop=FocusInset.crop(zoomX,zoomY,insetDestination.width(),destination.width(),destination.height(),insetZoom);
         insetSource.set(Math.max(0,(int)(crop[0]*source.getWidth())),Math.max(0,(int)(crop[1]*source.getHeight())),Math.min(source.getWidth(),Math.max(1,(int)Math.ceil(crop[2]*source.getWidth()))),Math.min(source.getHeight(),Math.max(1,(int)Math.ceil(crop[3]*source.getHeight()))));
@@ -147,5 +153,5 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     public void surfaceCreated(SurfaceHolder holder){ready=true;clear();}
     public void surfaceChanged(SurfaceHolder holder,int format,int width,int height){}
     public void surfaceDestroyed(SurfaceHolder holder){ready=false;clear();}
-    public synchronized void close(){if(closed)return;closed=true;accepting=false;slot.stopSource();renderer.execute(new Runnable(){public void run(){if(bitmap!=null)bitmap.recycle();if(sample!=null)sample.recycle();if(mask!=null)mask.recycle();if(edgeSample!=null)edgeSample.recycle();}});renderer.shutdown();}
+    public synchronized void close(){if(closed)return;closed=true;accepting=false;slot.stopSource();renderer.execute(new Runnable(){public void run(){if(bitmap!=null)bitmap.recycle();if(sample!=null)sample.recycle();if(mask!=null)mask.recycle();if(edgeSample!=null)edgeSample.recycle();scopePainter.close();}});renderer.shutdown();}
 }
