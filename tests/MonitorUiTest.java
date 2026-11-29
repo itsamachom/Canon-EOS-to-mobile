@@ -23,6 +23,12 @@ public final class MonitorUiTest {
             if(full.right-full.left<w-1&&full.bottom-full.top<h-1)throw new AssertionError("must fill one screen axis");checks++;
             if((long)(full.right-full.left)*(full.bottom-full.top)<(long)(old.right-old.left)*(old.bottom-old.top))throw new AssertionError("never smaller than reserved rails");checks++;
         }
+        for(int[] size:new int[][]{{640,360},{844,390},{1380,720},{1920,1080},{1024,600},{568,320}})for(int[] ratio:new int[][]{{16,9},{4,3},{3,2},{21,9}}){
+            int w=size[0],h=size[1];MonitorGeometry g=new MonitorGeometry(w,h,0,0,0,ratio[0],ratio[1]);int[] box=FocusInset.bounds(w,h,g.left,g.bottom,120,48,4);
+            if(box!=null){if(box[0]<0||box[1]<0||box[2]>w||box[3]>h||box[2]-box[0]!=box[3]-box[1])throw new AssertionError("inset square bounds");if(!(box[2]<=g.left||box[1]>=g.bottom))throw new AssertionError("inset covers main image");}
+            else if(Math.max(g.left-8,h-g.bottom-8)>=48)throw new AssertionError("missed unused corner");checks++;
+            for(float cx:new float[]{0,.5f,1})for(float cy:new float[]{0,.5f,1})for(int z:new int[]{2,4}){float[] crop=FocusInset.crop(cx,cy,48,g.right-g.left,g.bottom-g.top,z);if(crop[0]<0||crop[1]<0||crop[2]>1.00001||crop[3]>1.00001||Math.abs((crop[2]-crop[0])*(g.right-g.left)-(crop[3]-crop[1])*(g.bottom-g.top))>.001)throw new AssertionError("focus crop bounds/corrected geometry");checks++;}
+        }
         System.out.println("PASS: "+checks+" HDMI layout assertions (pure geometry, not Android screenshots)");
     }
 }

@@ -8,7 +8,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** One native decode and Surface draw, independent of USB and the Activity UI thread. */
 public final class VideoSurface extends SurfaceView implements SurfaceHolder.Callback {
-    public interface Listener {void presented(long source,long decodeMs,long drawMs,long ageMs);void failed(long source,String text);void dimensions(long source,int width,int height);}
+    public interface Listener {void presented(long source,long decodeMs,long drawMs,long ageMs);void failed(long source,String text);void dimensions(long source,int width,int height);void automatic(long source,int profile);void learned(long source,int profile);}
+    public final AutoAspect aspectDetector=new AutoAspect();
+    private volatile boolean autoAspect,insetEnabled=true,insetDrawn;private volatile int autoProfile,insetZoom=4;
+    private Bitmap edgeSample;private Canvas edgeCanvas;private final int[] edgePixels=new int[4096];private long autoAt=-1;
+    private final Paint insetPaint=new Paint(3);private final Rect insetSource=new Rect();private final RectF insetDestination=new RectF();
+    public void autoOptions(boolean enabled,int current){autoAspect=enabled;autoProfile=current;}
+    public void insetOptions(boolean enabled,int magnification){insetEnabled=enabled;insetZoom=magnification==2?2:4;}
+    public boolean insetVisible(){return insetDrawn;}
     private final FrameSlot slot=new FrameSlot();
     private final ExecutorService renderer=Executors.newSingleThreadExecutor();
     private final AtomicBoolean queued=new AtomicBoolean();
@@ -36,10 +43,11 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     public int[] waveformData(){return waveSnapshot;}
     public void tools(boolean stripes,int level,boolean wave,int magnification){zebra=stripes;zebraLevel=level;waveform=wave;zoom=magnification==2||magnification==4?magnification:1;overlayRevision++;}
     @Override public boolean onTouchEvent(MotionEvent event){
-        if(zoom==1){int action=event.getActionMasked();if(action==MotionEvent.ACTION_DOWN){downX=event.getX();downY=event.getY();tapMoved=false;return true;}if(action==MotionEvent.ACTION_MOVE){float limit=ViewConfiguration.get(getContext()).getScaledTouchSlop();if(Math.abs(event.getX()-downX)>limit||Math.abs(event.getY()-downY)>limit)tapMoved=true;return true;}if(action==MotionEvent.ACTION_UP){if(!tapMoved)performClick();return true;}return true;}float x=(event.getX()-pictureLeft)/Math.max(1,pictureWidth),y=(event.getY()-pictureTop)/Math.max(1,pictureHeight);
+        if(zoom==1){int action=event.getActionMasked();if(action==MotionEvent.ACTION_DOWN){downX=event.getX();downY=event.getY();tapMoved=false;if(insetEnabled&&insetDrawn)selectFocus(event);return true;}if(action==MotionEvent.ACTION_MOVE){float limit=ViewConfiguration.get(getContext()).getScaledTouchSlop();if(Math.abs(event.getX()-downX)>limit||Math.abs(event.getY()-downY)>limit)tapMoved=true;if(insetEnabled&&insetDrawn)selectFocus(event);return true;}if(action==MotionEvent.ACTION_UP){if(insetEnabled&&insetDrawn)selectFocus(event);else if(!tapMoved)performClick();return true;}return true;}float x=(event.getX()-pictureLeft)/Math.max(1,pictureWidth),y=(event.getY()-pictureTop)/Math.max(1,pictureHeight);
         if(event.getActionMasked()==MotionEvent.ACTION_DOWN){float[] r=PreviewTools.region(zoom,zoomX,zoomY);zoomX=r[0]+Math.max(0,Math.min(1,x))/zoom;zoomY=r[1]+Math.max(0,Math.min(1,y))/zoom;touchX=x;touchY=y;return true;}
         if(event.getActionMasked()==MotionEvent.ACTION_MOVE){float[] r=PreviewTools.region(zoom,zoomX,zoomY);zoomX=(r[0]+r[2])/2-(x-touchX)/zoom;zoomY=(r[1]+r[3])/2-(y-touchY)/zoom;touchX=x;touchY=y;return true;}return true;
     }
+    private void selectFocus(MotionEvent event){if(event.getX()<pictureLeft||event.getX()>pictureLeft+pictureWidth||event.getY()<pictureTop||event.getY()>pictureTop+pictureHeight)return;zoomX=Math.max(0,Math.min(1,(event.getX()-pictureLeft)/Math.max(1,pictureWidth)));zoomY=Math.max(0,Math.min(1,(event.getY()-pictureTop)/Math.max(1,pictureHeight)));}
     @Override public boolean performClick(){super.performClick();return true;}
     public void overlays(boolean peak,boolean hist){peaking=peak;histogram=hist;overlayRevision++;}
     public void filterStrongEdges(boolean value){filterStrongEdges=value;overlayRevision++;}
@@ -50,7 +58,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
         if(!ready||closed)return;if(slot.offer(data,at,token,encoding,w,h)){accepting=true;schedule();}
     }
     public synchronized void clear(){slot.clearFrames();resetDisplay();}
-    private void resetDisplay(){overlayRevision++;histogramSnapshot=null;waveSnapshot=null;zoomX=zoomY=.5f;accepting=false;if(!closed)try{renderer.execute(new Runnable(){public void run(){analysisValid=false;lastWidth=lastHeight=0;signalGuard.reset();signalAnnounced=false;if(!accepting)blank();}});}catch(RejectedExecutionException ignored){}}
+    private void resetDisplay(){overlayRevision++;histogramSnapshot=null;waveSnapshot=null;zoomX=zoomY=.5f;accepting=false;if(!closed)try{renderer.execute(new Runnable(){public void run(){analysisValid=false;insetDrawn=false;autoAt=-1;aspectDetector.resetFlow();lastWidth=lastHeight=0;signalGuard.reset();signalAnnounced=false;if(!accepting)blank();}});}catch(RejectedExecutionException ignored){}}
     private void schedule(){if(!closed&&queued.compareAndSet(false,true))try{renderer.execute(drain);}catch(RejectedExecutionException ignored){queued.set(false);}}
     private final Runnable drain=new Runnable(){public void run(){
         try{FrameSlot.Frame f;while(!closed&&(f=slot.take())!=null){
@@ -78,6 +86,11 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
                 }
                 if(f.width>0&&slot.current(f.epoch)&&(lastWidth!=size[0]||lastHeight!=size[1])){lastWidth=size[0];lastHeight=size[1];listener.dimensions(f.source,size[0],size[1]);}
                 if(!ready||!slot.current(f.epoch))continue;
+                if((autoAspect||aspectDetector.learning())&&(autoAt<0||decodedAt-autoAt>=200)){
+                    autoAt=decodedAt;if(edgeSample==null){edgeSample=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);edgeCanvas=new Canvas(edgeSample);}edgeCanvas.drawBitmap(bitmap,null,new Rect(0,0,64,64),paint);edgeSample.getPixels(edgePixels,0,64,0,0,64,64);
+                    int detected=aspectDetector.accept(AutoAspect.signature(edgePixels),bitmap.getWidth(),bitmap.getHeight(),decodedAt,autoProfile,autoAspect);
+                    if(slot.current(f.epoch)){if(detected>=10)listener.learned(f.source,detected-10);else if(detected>=0)listener.automatic(f.source,detected);}
+                }
                 if(peaking||histogram||zebra||waveform)analyze(bitmap,decodedAt);else analysisValid=false;
                 if(!ready||!slot.current(f.epoch))continue;
                 Canvas c=null;try{
@@ -92,6 +105,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
                     if(analysisValid&&(peaking||zebra)){overlayRect.set(Math.round(region[0]*mask.getWidth()),Math.round(region[1]*mask.getHeight()),Math.round(region[2]*mask.getWidth()),Math.round(region[3]*mask.getHeight()));c.drawBitmap(mask,overlayRect,destination,peakPaint);}
                     if(zoom>1){lines.setStyle(Paint.Style.FILL);lines.setColor(0xfffbd56a);lines.setTextSize(16*getResources().getDisplayMetrics().scaledDensity);c.drawText("ZOOM "+zoom+"× · แตะเลือกจุด",destination.left+8,destination.top+24*getResources().getDisplayMetrics().density,lines);}
 
+                    drawInset(c,bitmap);
                     if(grid>0){lines.setColor(0x90ffffff);lines.setStrokeWidth(getResources().getDisplayMetrics().density);int divisions=grid==1?3:4;for(int k=1;k<divisions;k++){float x=destination.left+destination.width()*k/divisions,y=destination.top+destination.height()*k/divisions;c.drawLine(x,destination.top,x,destination.bottom,lines);c.drawLine(destination.left,y,destination.right,y,lines);}}
 
                 }finally{if(c!=null)getHolder().unlockCanvasAndPost(c);}
@@ -100,6 +114,15 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
             }catch(Exception e){if(ready&&slot.current(f.epoch)){if(f.width>0){analysisValid=false;histogramSnapshot=null;blank();}listener.failed(f.source,"แสดงภาพไม่สำเร็จ · "+e.getMessage());}}
         }}finally{queued.set(false);if(!closed&&slot.hasFrame())schedule();}
     }};
+    private void drawInset(Canvas c,Bitmap source){
+        insetDrawn=false;if(!insetEnabled||zoom!=1)return;float d=getResources().getDisplayMetrics().density;
+        int[] box=FocusInset.bounds(c.getWidth(),c.getHeight(),(int)destination.left,(int)Math.ceil(destination.bottom),(int)(120*d),(int)(48*d),(int)(4*d));if(box==null)return;
+        insetDestination.set(box[0],box[1],box[2],box[3]);float[] crop=FocusInset.crop(zoomX,zoomY,insetDestination.width(),destination.width(),destination.height(),insetZoom);
+        insetSource.set(Math.max(0,(int)(crop[0]*source.getWidth())),Math.max(0,(int)(crop[1]*source.getHeight())),Math.min(source.getWidth(),Math.max(1,(int)Math.ceil(crop[2]*source.getWidth()))),Math.min(source.getHeight(),Math.max(1,(int)Math.ceil(crop[3]*source.getHeight()))));
+        c.drawBitmap(source,insetSource,insetDestination,paint);insetPaint.setColor(0xfff5ce77);insetPaint.setStyle(Paint.Style.STROKE);insetPaint.setStrokeWidth(d);c.drawRect(insetDestination,insetPaint);
+        c.drawRect(destination.left+crop[0]*destination.width(),destination.top+crop[1]*destination.height(),destination.left+crop[2]*destination.width(),destination.top+crop[3]*destination.height(),insetPaint);
+        insetPaint.setStyle(Paint.Style.FILL);insetPaint.setColor(0xc0000000);c.drawRect(box[0],box[3]-16*d,box[2],box[3],insetPaint);insetPaint.setColor(Color.WHITE);insetPaint.setTextSize(10*d);c.drawText("Focus "+insetZoom+"×",box[0]+3*d,box[3]-4*d,insetPaint);insetDrawn=true;
+    }
     private void analyze(Bitmap source,long now){
         // Histogram alone is <=5 Hz; enabled peaking follows each decoded frame. USB remains independent.
         if(!peaking&&!zebra&&analysisValid&&analyzedRevision==overlayRevision&&analysisAt>=0&&now-analysisAt<200)return;
@@ -118,9 +141,9 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
         if(scopeAt<0||now-scopeAt>=200||analyzedRevision!=overlayRevision){if(histogram)histogramSnapshot=bins.clone();if(waveform){PreviewTools.waveform(luma,w,h,waveCells);waveSnapshot=waveCells.clone();}scopeAt=now;}
         analysisAt=now;analyzedRevision=overlayRevision;analysisValid=true;
     }
-    private void blank(){if(!ready)return;Canvas c=null;try{c=getHolder().lockHardwareCanvas();if(c!=null)c.drawColor(Color.BLACK);}catch(Exception ignored){}finally{if(c!=null)try{getHolder().unlockCanvasAndPost(c);}catch(Exception ignored){}}}
+    private void blank(){insetDrawn=false;if(!ready)return;Canvas c=null;try{c=getHolder().lockHardwareCanvas();if(c!=null)c.drawColor(Color.BLACK);}catch(Exception ignored){}finally{if(c!=null)try{getHolder().unlockCanvasAndPost(c);}catch(Exception ignored){}}}
     public void surfaceCreated(SurfaceHolder holder){ready=true;clear();}
     public void surfaceChanged(SurfaceHolder holder,int format,int width,int height){}
     public void surfaceDestroyed(SurfaceHolder holder){ready=false;clear();}
-    public synchronized void close(){if(closed)return;closed=true;accepting=false;slot.stopSource();renderer.execute(new Runnable(){public void run(){if(bitmap!=null)bitmap.recycle();if(sample!=null)sample.recycle();if(mask!=null)mask.recycle();}});renderer.shutdown();}
+    public synchronized void close(){if(closed)return;closed=true;accepting=false;slot.stopSource();renderer.execute(new Runnable(){public void run(){if(bitmap!=null)bitmap.recycle();if(sample!=null)sample.recycle();if(mask!=null)mask.recycle();if(edgeSample!=null)edgeSample.recycle();}});renderer.shutdown();}
 }
