@@ -29,6 +29,10 @@ public final class MonitorUiTest {
             else if(Math.max(g.left-8,h-g.bottom-8)>=48)throw new AssertionError("missed unused corner");checks++;
             for(float cx:new float[]{0,.5f,1})for(float cy:new float[]{0,.5f,1})for(int z:new int[]{2,4}){float[] crop=FocusInset.crop(cx,cy,48,g.right-g.left,g.bottom-g.top,z);if(crop[0]<0||crop[1]<0||crop[2]>1.00001||crop[3]>1.00001||Math.abs((crop[2]-crop[0])*(g.right-g.left)-(crop[3]-crop[1])*(g.bottom-g.top))>.001)throw new AssertionError("focus crop bounds/corrected geometry");checks++;}
         }
+        for(int[] ratio:new int[][]{{16,9},{4,3},{3,2},{21,9}})for(int area:new int[]{5,10,20,30})for(float x:new float[]{0,.5f,1})for(float y:new float[]{0,.5f,1}){
+            float[] crop=FocusInset.areaCrop(x,y,ratio[0]*100,ratio[1]*100,area);float sw=crop[2]-crop[0],sh=crop[3]-crop[1];
+            if(crop[0]<-.00001||crop[1]<-.00001||crop[2]>1.00001||crop[3]>1.00001||Math.abs(sw*sh-area/100f)>.00001||Math.abs(sw*ratio[0]-sh*ratio[1])>.00001)throw new AssertionError("focus area percentage/bounds/aspect");checks++;
+        }
         System.out.println("PASS: "+checks+" HDMI layout assertions (pure geometry, not Android screenshots)");
     }
 }

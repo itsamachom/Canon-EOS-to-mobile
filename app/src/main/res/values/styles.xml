@@ -1,0 +1,12 @@
+<resources>
+    <style name="MonitorDialogMint" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#79DEC7</item>
+        <item name="android:colorControlHighlight">#4079DEC7</item>
+        <item name="android:colorBackground">#00000000</item>
+        <item name="android:textColorPrimary">#EEF4FA</item>
+        <item name="android:textColorSecondary">#BBC8D9</item>
+    </style>
+    <style name="MonitorDialogBlue" parent="MonitorDialogMint"><item name="android:colorAccent">#7EB9FF</item></style>
+    <style name="MonitorDialogViolet" parent="MonitorDialogMint"><item name="android:colorAccent">#C5A2FF</item></style>
+    <style name="MonitorDialogAmber" parent="MonitorDialogMint"><item name="android:colorAccent">#FFD084</item></style>
+</resources>

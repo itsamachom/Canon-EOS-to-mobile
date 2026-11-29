@@ -10,11 +10,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class VideoSurface extends SurfaceView implements SurfaceHolder.Callback {
     public interface Listener {void presented(long source,long decodeMs,long drawMs,long ageMs);void failed(long source,String text);void dimensions(long source,int width,int height);void automatic(long source,int profile);void learned(long source,int profile);}
     public final AutoAspect aspectDetector=new AutoAspect();
-    private volatile boolean autoAspect,insetEnabled=true,insetDrawn;private volatile int autoProfile,insetZoom=4;
+    private volatile boolean autoAspect,insetEnabled=true,insetDrawn;private volatile int autoProfile,insetZoom=4,insetArea;
     private Bitmap edgeSample;private Canvas edgeCanvas;private final int[] edgePixels=new int[4096];private long autoAt=-1;
     private final Paint insetPaint=new Paint(3);private final Rect insetSource=new Rect();private final RectF insetDestination=new RectF();
     public void autoOptions(boolean enabled,int current){autoAspect=enabled;autoProfile=current;}
-    public void insetOptions(boolean enabled,int magnification){insetEnabled=enabled;insetZoom=magnification==2?2:4;}
+    public void insetOptions(boolean enabled,int magnification,int area){insetEnabled=enabled;insetZoom=magnification==2?2:4;insetArea=area==5||area==10||area==20||area==30?area:0;}
+    private volatile int backdrop=Color.BLACK;public void backdrop(int color){backdrop=color;}
     public boolean insetVisible(){return insetDrawn;}
     private final FrameSlot slot=new FrameSlot();
     private final ExecutorService renderer=Executors.newSingleThreadExecutor();
@@ -97,7 +98,7 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
                     c=getHolder().lockHardwareCanvas();if(c==null)continue;
                     // Check again after waiting for the display's surface buffer.
                     if(!ready||!slot.current(f.epoch)){c.drawColor(Color.BLACK);continue;}
-                    c.drawColor(Color.BLACK);int displayW=f.width>0?HdmiAspect.width(hdmiAspect,bitmap.getWidth())*100:bitmap.getWidth()*100,displayH=f.width>0?HdmiAspect.height(hdmiAspect,bitmap.getHeight())*stretch:bitmap.getHeight()*100;float scale=Math.min(c.getWidth()/(float)displayW,c.getHeight()/(float)displayH);
+                    c.drawColor(backdrop);int displayW=f.width>0?HdmiAspect.width(hdmiAspect,bitmap.getWidth())*100:bitmap.getWidth()*100,displayH=f.width>0?HdmiAspect.height(hdmiAspect,bitmap.getHeight())*stretch:bitmap.getHeight()*100;float scale=Math.min(c.getWidth()/(float)displayW,c.getHeight()/(float)displayH);
                     float w=displayW*scale,h=displayH*scale;destination.set((c.getWidth()-w)/2,(c.getHeight()-h)/2,(c.getWidth()+w)/2,(c.getHeight()+h)/2);
                     float[] region=PreviewTools.region(zoom,zoomX,zoomY);
                     sourceRect.set(Math.round(region[0]*bitmap.getWidth()),Math.round(region[1]*bitmap.getHeight()),Math.round(region[2]*bitmap.getWidth()),Math.round(region[3]*bitmap.getHeight()));
@@ -117,11 +118,11 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     private void drawInset(Canvas c,Bitmap source){
         insetDrawn=false;if(!insetEnabled||zoom!=1)return;float d=getResources().getDisplayMetrics().density;
         int[] box=FocusInset.bounds(c.getWidth(),c.getHeight(),(int)destination.left,(int)Math.ceil(destination.bottom),(int)(120*d),(int)(48*d),(int)(4*d));if(box==null)return;
-        insetDestination.set(box[0],box[1],box[2],box[3]);float[] crop=FocusInset.crop(zoomX,zoomY,insetDestination.width(),destination.width(),destination.height(),insetZoom);
+        insetDestination.set(box[0],box[1],box[2],box[3]);float[] crop=insetArea>0?FocusInset.areaCrop(zoomX,zoomY,destination.width(),destination.height(),insetArea):FocusInset.crop(zoomX,zoomY,insetDestination.width(),destination.width(),destination.height(),insetZoom);
         insetSource.set(Math.max(0,(int)(crop[0]*source.getWidth())),Math.max(0,(int)(crop[1]*source.getHeight())),Math.min(source.getWidth(),Math.max(1,(int)Math.ceil(crop[2]*source.getWidth()))),Math.min(source.getHeight(),Math.max(1,(int)Math.ceil(crop[3]*source.getHeight()))));
         c.drawBitmap(source,insetSource,insetDestination,paint);insetPaint.setColor(0xfff5ce77);insetPaint.setStyle(Paint.Style.STROKE);insetPaint.setStrokeWidth(d);c.drawRect(insetDestination,insetPaint);
         c.drawRect(destination.left+crop[0]*destination.width(),destination.top+crop[1]*destination.height(),destination.left+crop[2]*destination.width(),destination.top+crop[3]*destination.height(),insetPaint);
-        insetPaint.setStyle(Paint.Style.FILL);insetPaint.setColor(0xc0000000);c.drawRect(box[0],box[3]-16*d,box[2],box[3],insetPaint);insetPaint.setColor(Color.WHITE);insetPaint.setTextSize(10*d);c.drawText("Focus "+insetZoom+"×",box[0]+3*d,box[3]-4*d,insetPaint);insetDrawn=true;
+        c.save();c.clipRect(insetDestination);insetPaint.setStyle(Paint.Style.FILL);insetPaint.setColor(0xc0000000);c.drawRect(box[0],box[3]-16*d,box[2],box[3],insetPaint);insetPaint.setColor(Color.WHITE);insetPaint.setTextSize(10*d);c.drawText(insetArea>0?"Focus "+insetArea+"%":"Focus "+insetZoom+"×",box[0]+3*d,box[3]-4*d,insetPaint);c.restore();insetDrawn=true;
     }
     private void analyze(Bitmap source,long now){
         // Histogram alone is <=5 Hz; enabled peaking follows each decoded frame. USB remains independent.
