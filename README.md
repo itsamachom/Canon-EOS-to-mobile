@@ -1,76 +1,56 @@
-# 600D Monitor — Canon EOS to mobile
+# HDMI Video Monitor — Canon EOS to mobile
 
-> **สถานะล่าสุด:** มีรายงานถ่ายภาพ/กด REC ไม่ได้ทั้ง USB และ HDMI กำลังแยกรุ่นกล้องและผลเมื่อถอดสาย ไม่ถือว่า 0.9.1 แก้การใช้งานกล้องสำเร็จ ขณะตรวจให้ถอดสาย หยุดแอป ปิด–เปิดกล้อง และใช้ **Force HDMI-VGA = OFF** ก่อน คำแนะนำให้ลองเปิดเมนูนี้ก่อนหน้าถูกพักไว้ เนื่องจากซอร์ส ML มีช่วงล็อกปุ่มขณะสลับ HDMI และยังไม่ทราบว่าเกี่ยวกับอาการล่าสุดหรือไม่ [ขั้นตอนแยกอาการ](docs/600D_CAPTURE_RECOVERY_TH.md)
+**0.10.0-prototype** มุ่งพัฒนา **มอนิเตอร์วิดีโอผ่าน HDMI อย่างเดียว** ตามขอบเขตใหม่ พักภาพนิ่งและ Canon USB ตรงจนกว่างานวิดีโอจะผ่านการใช้งานจริง
 
+- **[ZIP ติดตั้ง: APK + คู่มือ + checksum](downloads/0.10.0/600D-Companion-0.10.0-install.zip?raw=true)**
+- [APK](downloads/0.10.0/600D-Companion-0.10.0-prototype.apk?raw=true) / [source ZIP](downloads/0.10.0/600D-Companion-0.10.0-source.zip?raw=true)
+- [ติดตั้ง](docs/INSTALL_TH.md) / **[วิธีทดสอบวิดีโอให้ผ่านจริง](docs/VIDEO_VALIDATION_TH.md)**
+- [สิ่งที่เปลี่ยน](docs/RELEASE_0.10.0.md) / [ผลทดสอบและข้อจำกัด](docs/TEST_RESULTS.md)
+- [SHA256SUMS](downloads/0.10.0/SHA256SUMS) / [BUILD_INFO](downloads/0.10.0/BUILD_INFO.json)
 
-**0.9.1-prototype** ปรับ HDMI เมื่อสัญญาณ/สัดส่วนเปลี่ยน: รองรับขนาด JPEG จริง มีเมนู 4:3/16:9/3:2 และตรวจลายแถบสีแบบเลือกเปิด คง Canon USB และฟังก์ชันเดิม
+Android 8+ แนวนอน ARM 32/64 บิตหรือ x86_64 ชื่อแอปใหม่ **HDMI Video Monitor** ใช้ app ID/signing key เดิม versionCode 14 ติดตั้งทับได้จากเงื่อนไขลายเซ็น แต่ยังไม่ได้ทดลอง Android installer จริง
 
-- **[ดาวน์โหลด ZIP ติดตั้ง: APK + คู่มือ + checksum](downloads/0.9.1/600D-Companion-0.9.1-install.zip?raw=true)**
-- [APK โดยตรง](downloads/0.9.1/600D-Companion-0.9.1-prototype.apk?raw=true) / [ซอร์ส ZIP](downloads/0.9.1/600D-Companion-0.9.1-source.zip?raw=true)
-- [คู่มือติดตั้ง](docs/INSTALL_TH.md) / [HDMI และความเข้ากันได้](docs/HDMI_CAPTURE_TH.md)
-- [สิ่งที่เปลี่ยน](docs/RELEASE_0.9.1.md) / [ผลตรวจและข้อจำกัด](docs/TEST_RESULTS.md)
-- [SHA256SUMS](downloads/0.9.1/SHA256SUMS) / [BUILD_INFO](downloads/0.9.1/BUILD_INFO.json)
+## เส้นทางเดียว
 
-Android 8+ แนวนอน ARM 32/64 บิตหรือ x86_64 ใช้ app ID และกุญแจ prototype เดิม versionCode 13 ติดตั้งบนมือถือ ไม่ใช่ firmware กล้อง ไม่ต้อง root **ยังไม่ได้ลอง 0.9.1 บน Android/กล้อง/Capture จริงหรือ emulator**
+**กล้อง HDMI → HDMI Input ของ UVC Capture → USB OTG → Android**
 
-## ผลทดสอบผู้ใช้และวิธีลอง 600D
+สำหรับ 600D ใช้ Mini HDMI ชนิด C ไม่ใช้ USB Mini-B ของกล้องตรง APK ไม่มี PTP/EOS/remote/EVF/card-destination control หรือ photo workflow อยู่แล้ว ตัวอ่านไบนารีใช้เฉพาะ UVC และจำกัด control requests ให้ VS PROBE/COMMIT
 
-**ผลเทียบล่าสุด:** ผู้ใช้ยืนยันถอด HDMI แล้ว 600D เปิด Live View และถ่ายนิ่งได้ปกติ แต่เสียบ HDMI อย่างเดียวทำไม่ได้ 0.9.1 ยังไม่แก้การถ่ายนิ่งขณะเสียบ HDMI [รายละเอียดและขอบเขตข้อสรุป](docs/600D_HDMI_FINDINGS_TH.md)
+แอปไม่เริ่มรับตอนเปิด แตะ **เริ่ม** แล้วอนุญาต Camera/USB ตั้งกล้องโหมดวิดีโอเองและกด REC ที่กล้อง ปุ่มเริ่ม/หยุดในแอปควบคุมเฉพาะการรับภาพ Capture ไม่มีปุ่ม REC/ถ่ายนิ่ง/ปรับค่าแสง ไม่มี fake REC badge หรือเลขกล้องที่อ่านไม่ได้ และไม่ได้บังคับโหมดกล้องผ่าน HDMI
 
-ผู้ใช้รายงาน M50 ผ่าน HDMI บน **0.9.0** ทำงานดี ส่วน 600D มีแถบสีสลับ ภาพยืดช่วง REC และภาพนิ่งไม่ขึ้น LV ข้อมูลนี้เป็นผลผู้ใช้ของรุ่นก่อน ไม่ใช่ผลทดสอบ 0.9.1 โดยผู้พัฒนา
+## ก่อนนับว่าใช้งานสำเร็จ
 
-- ระหว่างตรวจอาการล่าสุดให้ **Force HDMI-VGA = OFF** เอกสาร ML ระบุประโยชน์การลดการเปลี่ยนสัญญาณ แต่ซอร์สมีช่วงล็อกปุ่มระหว่างเปลี่ยน HDMI ยังไม่ทราบว่าเกี่ยวกับอาการผู้ใช้หรือไม่ จึงพักคำแนะนำให้เปิดไว้ก่อน
-- ภาพยืด: **กดค้างไอคอนตาราง → เลือก 4:3** แล้วเทียบวัตถุจริง เลือกกลับตามภาพรับหรือสัดส่วนอื่นหากไม่ตรง ไม่สลับตาม REC อัตโนมัติเพราะไม่มีข้อมูลนั้น
-- แถบสี: เลือกตรวจลายแถบสีของ Capture ในแสดงผลได้ ปิดตั้งแต่เริ่ม เมื่อเปิดจะแสดงหน้ารอแทนลายที่ตรงและรอสามเฟรมปกติก่อนกลับ ไม่แช่ภาพเก่าเป็นภาพสด การพบลายไม่พิสูจน์ว่า HDMI หลุดและไม่ใช่การซ่อมสัญญาณ
-- ขนาด “ภาพรับ” แสดงจาก JPEG ที่ถอดได้จริง แยกจากขนาด/เฟรมเรตที่ตกลงกับ Capture แม้ USB ยัง 1280×720 ก็ไม่ได้พิสูจน์ HDMI source ยังเป็น HD
-- ภาพนิ่งยังไม่ถือว่าแก้แล้ว: ตรวจ Canon Live View shoot. = Enable และเทียบเมื่อถอด HDMI แอปไม่ส่ง LV/ชัตเตอร์ไปกล้องผ่าน UVC จึงปลดล็อกกล้องทางนี้ไม่ได้ หากถอด HDMI แล้วใช้ได้ต้องตรวจพฤติกรรมกล้อง/ML ต่อ
-- M50 เริ่มด้วยสัดส่วนตามภาพรับและตรวจลายแถบสีปิด ไม่จำเป็นต้องใช้ค่าตาม 600D
+1. กล้องที่ไม่ต่อสายต้องกด REC และเล่นไฟล์ได้
+2. ต่อ HDMI/Capture โดยยังไม่กดเริ่มในแอปแล้ว REC ที่กล้องต้องทำงาน หากติดตั้งแต่ขั้นนี้ให้ตรวจกล้อง/ML/สาย/Capture ต่อ
+3. ใช้ **Force HDMI-VGA = OFF** เป็นฐาน เปิดแอปกดเริ่ม รอภาพแล้วลอง REC จริง 3 รอบ รอบละ 5–10 วินาที ตรวจภาพก่อน/ระหว่าง/หลัง และไฟล์ที่กล้องบันทึก
+4. ทดสอบพัก/กลับแอป หยุดเอง และถอด/เสียบ Capture โดยภาพเก่าไม่โผล่ข้าม session
 
-## เลือกการเชื่อมต่อ
+**รุ่นนี้ยังไม่ผ่านการทดลองกับ 600D/Android/Capture จริงโดยผู้พัฒนา** ผล host tests ไม่ใช่การยืนยันว่าแก้ REC ไม่ได้แล้ว M50 เคยมีผลผู้ใช้ว่าทำงานดีใน 0.9.0 แต่ไม่ยกมาเป็นผลทดสอบ 0.10.0 ล่าสุดมีรายงานถ่าย/REC ไม่ได้จึงต้องผ่านเกณฑ์ข้างต้นก่อนขยายงาน
 
-| ทางรับภาพ | ต่ออย่างไร | ขอบเขต |
-|---|---|---|
-| Canon USB (PTP) | 600D → USB Mini-B → OTG → Android | เฉพาะ 600D/T3i/Kiss X5, เป้ารับ 12 fps, อ่านค่าที่ Canon ส่ง |
-| HDMI Capture (UVC) | กล้อง → HDMI → Capture → OTG → Android | ไม่ผูกยี่ห้อกล้อง แต่ HDMI/Capture/มือถือทั้งหมดต้องรองรับกัน |
+## ฟังก์ชันที่เหลือ
 
-600D ส่งภาพ Live View ออก HDMI ได้ ไม่ได้มีเฉพาะ Play กล้องอาจลดรายละเอียดหรือเปลี่ยนสัญญาณเมื่อเริ่ม REC และ LCD หลังกล้องอาจดับตามพฤติกรรมการใช้จอนอก
+- Native SurfaceView, latest-only frame, รับ MJPEG/YUY2 ผ่าน USBFS isochronous/bulk ไม่ต้อง root ไม่ใช้ SDK ผู้ผลิตหรือ libuvc/libusb
+- เลือก MJPEG ใกล้ 720p30 จากที่ Capture ประกาศ มีตัวเลือกลดแบนด์วิดท์ใกล้ 640×480 สูงสุด 1920×1080 ไม่รับรอง fps จริง/zero latency ไม่รับ H.264/H.265/NV12/proprietary video หรือ SuperSpeed isoch burst เกิน packet capacity 3072 bytes
+- รองรับ JPEG ที่เปลี่ยนขนาดจริงและแก้สัดส่วนตามภาพรับ/4:3/16:9/3:2 ด้วยการกดค้างตาราง ไม่แก้ไฟล์ที่กล้องบันทึกหรือเดาสถานะ REC
+- Peaking/Histogram/ตารางเลือกเปิดได้ ข้อมูลและปุ่มอยู่ข้างภาพ สถิติรับ/ส่งจอปิดตั้งแต่เริ่ม คัดลอกข้อความสถานะได้ ไม่มีอัปโหลดเอง
+- แถบสีตรวจแบบเลือกเปิด: ขึ้นหน้ารอแทนลายที่ตรง รอภาพปกติสามเฟรม ไม่เก็บฉากเก่าให้เหมือนสด อาจตรงกับแผ่นทดสอบจริงและไม่ได้ซ่อมสัญญาณ HDMI
+- รีสตาร์ต stream เมื่อไม่มีเฟรมครบสามวินาที ไม่เกินสองครั้งติดกัน เมื่อ USB ส่งเฟรมครบอย่างต่อเนื่องจึงคืนงบสำหรับเหตุการณ์ถัดไป ไม่หมดโอกาสกู้เพราะ REC คนละรอบก่อนหน้า และไม่วนไม่สิ้นสุดเมื่อเสียถาวร
+- Source tokens ป้องกันเฟรม/สถานะจาก USB session เก่าโผล่ใน session ใหม่ การหยุดเองยกเลิกคำขอสิทธิ์ที่ค้าง พัก/กลับแอปต่อใหม่ได้เมื่อยังต้องการมอนิเตอร์
+- ขอ CAMERA สำหรับ Android USB video เท่านั้น ไม่เปิดกล้องมือถือ ไม่มี internet/storage/audio permission และไม่บันทึกเสียง/วิดีโอในมือถือ
 
-**แสดงผล → แหล่งภาพ** เลือกอัตโนมัติ / Canon USB / HDMI Capture อัตโนมัติเลือก Capture ก่อนถ้ามีเสียบอยู่ ไม่เปิด PTP และ UVC พร้อมกัน
+อัปเกรดเป็น HDMI-only ครั้งแรกจะเริ่มสัดส่วนตามภาพรับ ตัวตรวจลายปิด ความละเอียดปกติและสถิติปิด เพื่อใช้ฐานที่ทราบก่อน ไม่ใช้ค่า source/remote ของ Canon เดิม
 
-## HDMI Capture
+## ข้อมูลที่ยังอ่านไม่ได้
 
-- UVC MJPEG/YUY2 แบบ bulk/isochronous ผ่าน USB fd ที่ Android ให้สิทธิ์ ไม่ใช่สายแปลง USB→HDMI Output
-- เลือกจากโหมดที่ Capture ประกาศจริง ใกล้ 1280×720 และ 30 fps; ตัวเลือกลดแบนด์วิดท์เลือกใกล้ 640×480 ใช้เมื่อเชื่อมต่อครั้งถัดไป สูงสุด 1920×1080
-- ยอมรับขนาด MJPEG ที่ถอดได้จริงซึ่งอาจเปลี่ยนเมื่อ HDMI เปลี่ยนสัญญาณ โดยยังจำกัด 1920×1080; raw YUY2 ต้องมีขนาดตรงตามโหมดที่ตกลง ไม่เดาการจัดไบต์ใหม่
-- ไม่จำกัด 12 fps แบบ Canon PTP แต่ไม่รับรอง fps จริง/ดีเลย์ ต้องวัดกับฮาร์ดแวร์
-- มีหนึ่งเฟรมรอและหนึ่งเฟรมที่กำลังแสดง ไม่สะสมคิว; MJPEG เติม Huffman table เมื่อขาดเท่านั้น, YUY2 แปลงสีตามรูปแบบ UVC ซึ่งต่างจาก Canon signed UYVY
-- ภาพขาด 3 วินาทีล้างฉากเก่า ลองเริ่ม stream ใหม่ได้อีก 2 ครั้ง แล้วให้ผู้ใช้ตรวจสาย/เชื่อมต่อใหม่ หาก Capture สร้างภาพดำ/No signal เอง แอปแยกจากฉากจริงไม่ได้
-- ขอ Camera runtime permission สำหรับ USB video และสิทธิ์ USB ไม่มี network/storage/audio permission ไม่เปิดกล้องมือถือ ไม่บันทึกเสียงหรือวิดีโอ ไม่อัปโหลดเอง
-- ชื่อโหมด/REC/shutter/ISO/WB ไม่ได้เป็นข้อมูลแยก เห็น Canon/ML graphics เฉพาะที่กล้องส่งฝังมากับ HDMI ไม่เดาหรือ OCR
-- กล้องอื่นที่ส่ง HDMI ที่ Capture รับได้มีโอกาสใช้ได้โดยไม่เพิ่ม camera driver แต่ยังต้องตรวจทีละชุด ไม่ใช่มี HDMI แล้วรองรับทันทีทุกตัว
-- ไม่รองรับ H.264/H.265/NV12/proprietary video หรือ SuperSpeed isoch burst ที่ต้องการเกินขอบเขต packet capacity 3072 bytes
+UVC ให้ภาพจาก Capture ไม่ได้บอกโหมดกล้อง/REC/ISO/shutter/WB/SD เป็นตัวเลขแยก กราฟิก Canon/ML เห็นเฉพาะที่กล้องส่งฝังมา HDMI อาจปิดจอหลังหรือเปลี่ยนรูปแบบเมื่อ REC หากกล้องส่งหน้าเมนู/Play มาแอปก็เห็นหน้านั้น ไม่อ้างว่าตรวจได้ว่าเป็นวิดีโอเท่านั้น
 
-## แก้บั๊ก Canon USB จาก 0.8.0
+ขนาด USB ที่ตกลงกับ Capture และ “ภาพรับ” จาก JPEG ไม่ยืนยันความละเอียดหรือเฟรมเรต HDMI input/ไฟล์กล้อง สถิติหลังรับ→ส่งจอไม่ใช่ motion-to-photon latency และตัว Peaking ไม่ใช่หลักฐานยืนยันโฟกัส [วิธี Peaking](docs/PEAKING_METHOD_TH.md)
 
-**REC ค้าง:** D1B8 เป็นปลายทางบันทึก None/SDRAM/Card จึงใช้ยืนยันกำลังอัดไม่ได้ เลิกแสดงจุดแดงจากค่านี้แล้ว ยังไม่มี REC telemetry ที่ยืนยัน จึงให้ตรวจสถานะที่กล้อง ไม่สรุปจากชนิดเฟรมภาพ
+[รายละเอียด HDMI](docs/HDMI_CAPTURE_TH.md) / [บันทึก 600D เดิม](docs/600D_HDMI_FINDINGS_TH.md) เป็นข้อมูลติดตาม งานภาพนิ่งยังไม่อยู่ในรุ่นนี้
 
-**โหมดภาพนิ่งถ่ายไม่ได้หลังคืนกล้อง:** ปรับให้ D1B8=Card ไม่ขวางการลงกระจกในโหมดภาพนิ่งที่ทราบแน่ ขอ TFT+PC แทน PC-only สำหรับ photo preview, ปลด UI lock เมื่อกล้องประกาศรองรับ และคืนปลายทางลงการ์ดเฉพาะค่าที่กล้องประกาศเมื่อพบว่าอยู่ host SDRAM ไม่เดาเลขการ์ด
+## บิลด์
 
-ปุ่ม **ถ่ายที่กล้อง** (เดิม “คืนกล้อง”) ปิด photo EVF → remote reset 0→1 เพื่อคืนจอ → ปิด events/session และปล่อย USB interface ทำ cleanup ขั้นต่อไปแม้บางขั้นผิดพลาด ไม่ทำขั้นตอน photo reset ใน Video/unknown mode การพักแอปก็คืนกล้องภาพนิ่ง ไม่แย่ง Live View กลับเอง
-
-**ยังไม่ยืนยันกับกล้องจริงว่าถ่ายได้โดยไม่ถอดสาย** ถ้ายังล็อกให้ถอด USB ก่อนถ่าย การถ่ายไปพร้อมรับ USB Live View ไม่รับรอง ส่วน HDMI ไม่เปิด remote session ไปยังกล้องจึงเลี่ยงปัญหา PTP กลุ่มนี้ได้ แต่ยังมีข้อจำกัด HDMI ของกล้อง
-
-## หน้ามอนิเตอร์
-
-ข้อมูลอยู่ซ้ายเลื่อนได้ ปุ่มไอคอนขวาแยกจากภาพ ไม่มี footer บังฉาก รักษาสัดส่วน 3:2/4:3/16:9 ตามภาพรับ Peaking, Histogram และตารางเปิด/ปิดได้ สถิติ USB/รับ/ส่งจอเป็นทางเลือกปิดตั้งแต่เริ่ม กดค้างสถิติหรือคัดลอกสถานะ HDMI ในแสดงผลเพื่อส่งข้อความวินิจฉัย
-
-Peaking ใช้หลัก Laplacian/กรองขอบใหญ่/เกณฑ์ปรับตามภาพที่ศึกษา ML แต่เขียนใหม่ ไม่ใช่ overlay จาก ML โดยตรง ปรับจุด 1×1/2×2/3×3 และความหนาแน่นได้ แนะนำ 2×2 / 0.5% / กรองขอบใหญ่เปิด [วิธีและที่มา](docs/PEAKING_METHOD_TH.md) ไม่ใช่หลักฐานยืนยันโฟกัสคม หากกล้องส่ง Peaking ติด HDMI มาอยู่แล้วควรเลือกใช้เพียงชุดเดียว
-
-Canon USB ยังคง decoder signed UYVY 720×480 ที่ตรวจด้วย REC ส่วนตัวสองชุด [รายละเอียด](docs/REAL_REC_DECODER.md) ค่ากล้องอ่านผ่าน PTP: shutter/Av/ISO ที่ไม่ส่งขึ้น —, Auto ไม่ใช่ actual ISO ชื่อเลนส์ไม่ใช่ระยะซูม พื้นที่ SD อ่านทุก ~10 วินาที แบตเป็น enum โดยประมาณ ไม่มีนาฬิกามือถือหรือเวลาบันทึกคงเหลือที่เดาขึ้นมา ไม่มี ML telemetry/screen sender ใน firmware
-
-## บิลด์และตรวจ
-
-Linux x86_64, Java 21+, Python 3.9+, g++, Android API35/build-tools35.0.0/ECJ3.39.0, **NDK r27c** (ดาวน์โหลดทางการ ~664 MB ตรวจ SHA256), Pillow สำหรับ independent JPEG host test ไม่มี Gradle/AndroidX/WebView/libuvc/libusb dependency
+Linux x86_64, Java 21+, Python 3.9+, g++, Android API35/build-tools35.0.0/ECJ3.39.0 และ NDK r27c; Pillow ใช้ใน host JPEG test
 
 ```sh
 python3 tools/setup-tools.py build/toolchain
@@ -81,14 +61,10 @@ bash build-android.sh
 python3 tests/inspect-apk.py
 ```
 
-กำหนด TOOLCHAIN/NDK_ROOT เพื่อใช้ tools ที่มีอยู่ได้ ผลลัพธ์ `build/600D-Companion-0.9.1-prototype.apk` Native ABIs arm64-v8a/armeabi-v7a/x86_64 มี 16 KiB ELF alignment signing key อยู่ build/prototype.keystore ไม่รวมในซอร์ส บิลด์เองใช้ key อื่นจึงอาจลงทับ APK สาธารณะไม่ได้
+กำหนด TOOLCHAIN/NDK_ROOT ได้ ผลลัพธ์ `build/600D-Companion-0.10.0-prototype.apk` กุญแจ `build/prototype.keystore` ไม่แจกในซอร์ส บิลด์เองอาจลงทับ APK สาธารณะไม่ได้ Native libraries สาม ABI มี 16 KiB ELF alignment
 
-Host tests ไม่ใช่ Android UI/USB/REC/latency tests ดูข้อจำกัดครบใน TEST_RESULTS ภาพ REC ส่วนตัวและ private key ไม่เผยแพร่ ภาพ JPEG ทดสอบ UVC เป็นภาพสีเรียบสังเคราะห์ 16×16
+APK inspection ตรวจว่าคลาส Canon/PTP/photo ไม่มีจริง ไม่ใช่เพียงซ่อนปุ่ม Host tests ครอบคลุม UVC controls/descriptor/codec/recovery/source tokens, analysis/layout และ native packet fuzz/JNI failure cleanup ขอบเขตผลอยู่ใน TEST_RESULTS ไม่มีภาพผู้ใช้ส่วนตัวในซอร์ส
 
-## ที่มา
+ซอร์สใช้ [MIT](LICENSE); native runtime มี [ใบอนุญาตแยก](docs/NATIVE_NOTICES.txt) รวมใน APK และเปิดอ่านจากเมนูได้ ไม่ใช่ Canon Camera Connect หรือผลิตภัณฑ์รับรองโดย Canon/ML
 
-PTP/EOS และ UVC transport เขียนใหม่เพื่อ interoperability อ้างอิง USB Video Class, Linux USBFS และ [libgphoto2 ptp2](https://github.com/gphoto/libgphoto2/tree/master/camlibs/ptp2) สำหรับ protocol semantics โดยเฉพาะ Recording Destination และ remote reset/display restoration ไม่รวม implementation ของโครงการเหล่านั้น
-
-ซอร์สโครงการใช้ [MIT](LICENSE); C++ runtime มี [ใบอนุญาตแยก](docs/NATIVE_NOTICES.txt) รวมใน APK/ZIP และเปิดอ่านในเมนูแสดงผลได้ ไม่มี Canon/ML firmware, ROM หรือ cloud keys ไม่ใช่ Canon Camera Connect และไม่ได้รับรองจากผู้ผลิต แยกจาก [EOS_ROM_MLV_Modify](https://github.com/itsamachom/EOS_ROM_MLV_Modify)
-
-[0.9.0 เดิม](downloads/0.9.0/), [0.8.0 เดิม](downloads/0.8.0/) และรุ่นก่อนยังเก็บไว้เพื่ออ้างอิง ไม่แก้ไฟล์ release เก่า
+[0.9.1 เดิม](downloads/0.9.1/) และ source/release ก่อนหน้าเก็บเพื่ออ้างอิง ไม่แก้ APK/ZIP เก่า ประวัติ PTP/ภาพนิ่งดูจาก Git หรือ source ZIP รุ่นนั้นได้

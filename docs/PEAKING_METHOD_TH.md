@@ -1,4 +1,6 @@
-# Peaking 0.8.0: ใช้หลักการแบบ Magic Lantern
+# Peaking: หลักการจาก Magic Lantern
+
+**0.10.0 HDMI-only:** ใช้ luminance จากภาพ MJPEG ที่ decode หรือ YUY2 ที่แปลงเป็น RGB แล้ว จำกัดภาพวิเคราะห์ไม่เกิน 720×480 ไม่มีตัวอ่าน Canon signed UYVY/PTP ใน APK แล้ว รายละเอียด native-Y ด้านล่างเป็นประวัติของรุ่น 0.8–0.9.x ไม่ใช่เส้นทางปัจจุบัน
 
 ศึกษาการทำงานจาก [Magic Lantern src/zebra.c](https://github.com/reticulatedpines/magiclantern_simplified/blob/dev/src/zebra.c) โดยเฉพาะ `calc_peak`, `focus_found_pixel` และวงรอบปรับ threshold ใน focus peaking รวมถึงสำเนาซอร์สในโครงการ EOS_ROM_MLV_Modify
 
