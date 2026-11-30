@@ -3,7 +3,7 @@
 import hashlib,json,os,pathlib,re,struct,subprocess,sys,zipfile
 root=pathlib.Path(__file__).resolve().parents[1]
 chain=pathlib.Path(os.environ.get('TOOLCHAIN',root/'build/toolchain'))/'android-15'
-apk=root/'build/600D-Companion-0.16.0-prototype.apk'
+apk=root/'build/600D-Companion-0.17.0-prototype.apk'
 with zipfile.ZipFile(apk) as z:
     assert z.testzip() is None
     assert not any(n.startswith('assets/') for n in z.namelist()),'No web/gallery assets in native monitor'
@@ -38,7 +38,7 @@ with zipfile.ZipFile(apk) as z:
         cls,flags,parent=struct.unpack_from('<III',data,class_offset+i*32)
         if type_name(cls)=='Lart/photoui/companion/MonitorHistogram;':scope_plain=type_name(parent)=='Ljava/lang/Object;'
     assert scope_plain,'Scope must composite in renderer rather than a separate Android View'
-    for name in ['MainActivity','VideoSurface','FrameSlot','JpegBounds','MonitorAnalysis','MonitorScreen','MonitorGeometry','MonitorIcon','MonitorHistogram','FocusPeaking','UvcCapture','UvcDescriptors','UvcNegotiation','UvcNative','Yuy2','Mjpeg','HdmiAspect','HdmiSignalGuard','UvcFrameFormat','UvcRecovery','UvcControls','UsbBytes','PreviewTools','FocusInset','AutoAspect','MonitorStyle','MonitorLayout','MonitorToolGrid']:
+    for name in ['MainActivity','VideoSurface','FrameSlot','JpegBounds','MonitorAnalysis','MonitorScreen','MonitorGeometry','MonitorIcon','MonitorHistogram','FocusPeaking','UvcCapture','UvcDescriptors','UvcNegotiation','UvcNative','Yuy2','Mjpeg','HdmiAspect','HdmiSignalGuard','UvcFrameFormat','UvcRecovery','UvcControls','UsbBytes','PreviewTools','FocusInset','AutoAspect','MonitorStyle','MonitorLayout','MonitorToolGrid','PeakingArea']:
         assert 'Lart/photoui/companion/'+name+';' in strings,name
     for forbidden in ['Ptp','EosCamera','EosSessionCleanup','PhotoWorkflow','PreviewMonitor','PreviewCodec','ExposureReadout','CameraModes','CameraFields','RecSample','AppMedia','ExposureValues']:
         assert not any(v.startswith('Lart/photoui/companion/'+forbidden+';') or v.startswith('Lart/photoui/companion/'+forbidden+'$') for v in strings),'Legacy camera code in APK: '+forbidden
@@ -49,7 +49,7 @@ assert 'focusInsetArea' not in strings,'No percentage-area demagnification mode'
 assert 'HH:mm' not in strings,'Phone clock removed from the APK'
 assert any(v.startswith('HDMI Video Monitor') for v in strings),'Diagnostic version label missing'
 assert 'sourceMode' not in strings and 'returnedToCamera' not in strings,'No old source/remote preferences used'
-for text in ['เชื่อมต่อ','จัดภาพ','ตั้งค่า','โฟกัส','แสง','ตาราง','เกี่ยวกับ','getPackageInfo','versionName','เห็นภาพครบ','ขยายภาพ','คืนค่าเริ่มต้น','ขั้นสูง · สัดส่วนและ A/B']:
+for text in ['เชื่อมต่อ','จัดภาพ','ตั้งค่า','โฟกัส','แสง','ตาราง','เกี่ยวกับ','getPackageInfo','versionName','เห็นภาพครบ','ขยายภาพ','คืนค่าเริ่มต้น','ขั้นสูง · สัดส่วนและ A/B','setCustomTitle','itsamachom','https://github.com/itsamachom/Canon-EOS-to-mobile']:
     assert text in strings,'Missing workflow/About item: '+text
 resources=subprocess.check_output([str(chain/'aapt2'),'dump','resources',str(apk)],text=True)
 for name in ['Mint','Blue','Violet','Amber']:
@@ -61,8 +61,8 @@ assert 'vendor-id' not in filter_xml and 'product-id' not in filter_xml
 manifest=subprocess.check_output([str(chain/'aapt2'),'dump','xmltree','--file','AndroidManifest.xml',str(apk)],text=True)
 assert 'HDMI Video Monitor' in manifest,'Launcher label'
 assert 'screenOrientation(0x0101001e)=0' in manifest
-assert 'versionCode(0x0101021b)=21' in manifest
-assert '0.16.0-prototype' in manifest
+assert 'versionCode(0x0101021b)=22' in manifest
+assert '0.17.0-prototype' in manifest
 assert 'android.permission.CAMERA' in manifest
 assert manifest.count('E: uses-permission')==1,'Only CAMERA permission; no network/storage/audio permission'
 assert 'android.hardware.camera' in manifest and 'extractNativeLibs' in manifest
@@ -72,6 +72,6 @@ def cert(file):
 baseline=root/'downloads/0.4.0/600D-Companion-0.4.0-prototype.apk'
 same_signer=cert(apk)==cert(baseline) if baseline.exists() else None
 if '--require-signer-match' in sys.argv:assert same_signer,'Release signer must match public 0.4.0'
-result={'passed':True,'version':'0.16.0','apk_sha256':hashlib.sha256(apk.read_bytes()).hexdigest(),'native_pipeline_present':True,'uvc_only':True,'native_transport_matches_0_9_1':native_unchanged,'legacy_camera_classes_absent':True,'uvc_only_attach_filter':True,'webview_and_gallery_absent':True,'landscape_manifest':True,'phone_clock_format_absent':True,'rail_layout_classes_present':True,'same_signer_as_0_4_0':same_signer,'uvc_native_abis':list(expected),'elf_16k_page_compatible':True,'camera_permission_only':True,'scope_renderer_not_android_view':True,'simple_framing_menu_present':True,'opaque_popup_themes':True,'workflow_groups_present':True,'about_package_version_reader_present':True,'android_runtime_tested':False,'hardware_fps_tested':False}
+result={'passed':True,'version':'0.17.0','apk_sha256':hashlib.sha256(apk.read_bytes()).hexdigest(),'native_pipeline_present':True,'uvc_only':True,'native_transport_matches_0_9_1':native_unchanged,'legacy_camera_classes_absent':True,'uvc_only_attach_filter':True,'webview_and_gallery_absent':True,'landscape_manifest':True,'phone_clock_format_absent':True,'rail_layout_classes_present':True,'same_signer_as_0_4_0':same_signer,'uvc_native_abis':list(expected),'elf_16k_page_compatible':True,'camera_permission_only':True,'scope_renderer_not_android_view':True,'peaking_area_present':True,'custom_popup_header_present':True,'developer_project_link_present':True,'simple_framing_menu_present':True,'opaque_popup_themes':True,'workflow_groups_present':True,'about_package_version_reader_present':True,'android_runtime_tested':False,'hardware_fps_tested':False}
 (root/'build/apk-tests.json').write_text(json.dumps(result,indent=2)+'\n')
 print('PASS: APK structure, UVC-only pipeline, Canon PTP/camera code absent, UVC ABIs/ELF alignment, landscape, version and signing continuity (not Android runtime)')

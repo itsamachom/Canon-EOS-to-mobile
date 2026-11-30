@@ -36,6 +36,8 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
     private final int[] waveCells=new int[PreviewTools.WAVE_W*PreviewTools.WAVE_H];private long scopeAt=-1;
     private volatile int hdmiAspect,hdmiRevision,stretch=100;private volatile boolean guardBars;private int signalRevision=-1,lastWidth,lastHeight;private boolean signalAnnounced;private final HdmiSignalGuard signalGuard=new HdmiSignalGuard();private int[] signalRows;
     private volatile boolean peaking,histogram;private volatile int peakSize=1,peakDensity=10,grid;private final Paint peakPaint=new Paint();
+    private volatile int peakLeft=20,peakTop=16,peakRight=18,peakBottom=22;
+    public void peakingArea(int left,int top,int right,int bottom){peakLeft=PeakingArea.clamp(left);peakTop=PeakingArea.clamp(top);peakRight=PeakingArea.clamp(right);peakBottom=PeakingArea.clamp(bottom);overlayRevision++;}
     private final FocusPeaking detector=new FocusPeaking();private volatile boolean filterStrongEdges=true;
     private int[] pixels,luma;private final int[] bins=new int[128];private final Rect sampleRect=new Rect();
     private Bitmap sample,mask;private Canvas sampleCanvas;private int[] marks;
@@ -140,10 +142,9 @@ public final class VideoSurface extends SurfaceView implements SurfaceHolder.Cal
             if(sample!=null)sample.recycle();if(mask!=null)mask.recycle();sample=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);mask=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);sampleCanvas=new Canvas(sample);
         }
         if(analyzedRevision!=overlayRevision)detector.reset();
-        sampleRect.set(0,0,w,h);sampleCanvas.drawBitmap(source,null,sampleRect,paint);sample.getPixels(pixels,0,w,0,0,w,h);MonitorAnalysis.compute(pixels,w,h,peaking,luma,bins,marks,peakDensity,detector,filterStrongEdges);
+        sampleRect.set(0,0,w,h);sampleCanvas.drawBitmap(source,null,sampleRect,paint);sample.getPixels(pixels,0,w,0,0,w,h);int[] area=PeakingArea.bounds(w,h,peakLeft,peakTop,peakRight,peakBottom);MonitorAnalysis.compute(pixels,w,h,peaking,luma,bins,marks,peakDensity,detector,filterStrongEdges,area);
         // Reuse the sample buffer for the combined mask; do not allocate per frame.
-        java.util.Arrays.fill(pixels,0,w*h,0);
-        if(peaking)for(int y=0;y<h;y++)for(int x=0;x<w;x++)if(marks[y*w+x]!=0)for(int dy=0;dy<peakSize&&y+dy<h;dy++)for(int dx=0;dx<peakSize&&x+dx<w;dx++)pixels[(y+dy)*w+x+dx]=0xe6ff5030;
+        if(peaking)PeakingArea.dilate(marks,pixels,w,h,peakSize,area);else java.util.Arrays.fill(pixels,0,w*h,0);
         if(zebra){int limit=PreviewTools.threshold(zebraLevel);for(int y=0;y<h;y++)for(int x=0;x<w;x++){int i=y*w+x;if(pixels[i]==0&&PreviewTools.zebra(luma[i],limit,x,y))pixels[i]=0xc8ffffff;}}
         if(peaking||zebra)mask.setPixels(pixels,0,w,0,0,w,h);
         if(scopeAt<0||now-scopeAt>=200||analyzedRevision!=overlayRevision){if(histogram)histogramSnapshot=bins.clone();if(waveform){PreviewTools.waveform(luma,w,h,waveCells);waveSnapshot=waveCells.clone();}scopeAt=now;}
